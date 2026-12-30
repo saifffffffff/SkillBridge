@@ -1,0 +1,69 @@
+@host = https://localhost:7191
+
+### Login with the local test user (run Data/Seed/DevelopmentTestUser.sql first)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "coordinator@skillbridge.test", "password": "Local-Test-User-1" }
+
+### Wrong password: 401
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "coordinator@skillbridge.test", "password": "wrong" }
+
+### Missing data: 400
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "not-an-email", "password": "" }
+
+### Register a student: 201 the first time, 409 if sent again
+POST {{host}}/api/auth/register/student
+Content-Type: application/json
+
+{
+  "fullName": "Test Student",
+  "email": "student@skillbridge.test",
+  "password": "Local-Test-User-1",
+  "universityNumber": "TEST-0001",
+  "major": "Software Engineering"
+}
+
+### Login as the new student: 200
+# @name login
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "student@skillbridge.test", "password": "Local-Test-User-1" }
+
+### Register an employer (role can be Employer or Mentor): 201
+POST {{host}}/api/auth/register/organization
+Content-Type: application/json
+
+{
+  "fullName": "Test Employer",
+  "email": "employer@skillbridge.test",
+  "password": "Local-Test-User-1",
+  "role": "Employer",
+  "organizationName": "Test Company"
+}
+
+### Coordinator cannot register: 400
+POST {{host}}/api/auth/register/organization
+Content-Type: application/json
+
+{
+  "fullName": "Test",
+  "email": "fake@skillbridge.test",
+  "password": "Local-Test-User-1",
+  "role": "Coordinator",
+  "organizationName": "Test"
+}
+
+### Who am I, with the token from "Login as the new student": 200
+GET {{host}}/api/auth/me
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Who am I, without a token: 401
+GET {{host}}/api/auth/me
