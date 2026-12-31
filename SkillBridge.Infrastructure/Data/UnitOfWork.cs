@@ -2,17 +2,12 @@ using SkillBridge.Application.Abstractions;
 
 namespace SkillBridge.Infrastructure.Data;
 
-public class UnitOfWork : IUnitOfWork
+public class UnitOfWork (AppDbContext context) : IUnitOfWork
 {
-    private readonly AppDbContext _context;
-
-    public UnitOfWork(AppDbContext context)
-    {
-        _context = context;
-    }
+    
 
     public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
-        return _context.SaveChangesAsync(cancellationToken);
+        return context.SaveChangesAsync(cancellationToken);
     }
 }

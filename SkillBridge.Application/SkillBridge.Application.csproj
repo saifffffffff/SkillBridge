@@ -14,7 +14,6 @@
     <Folder Include="Abstractions\Repositories\" />
     <Folder Include="Features\Authentication\DTOs\" />
     <Folder Include="Features\Authentication\Services\" />
-    <Folder Include="Common\" />
   </ItemGroup>
 
   <ItemGroup>
