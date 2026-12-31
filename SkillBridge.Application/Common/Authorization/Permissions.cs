@@ -1,0 +1,9 @@
+﻿namespace SkillBridge.Application.Common.Authorization;
+
+public class Permissions
+{
+    public const string ClaimType = "permission";
+
+    public const string Employ = "employ";
+    public const string Mentor = "mentor";
+}

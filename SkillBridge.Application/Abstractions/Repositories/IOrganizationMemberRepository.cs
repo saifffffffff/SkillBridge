@@ -9,4 +9,5 @@ namespace SkillBridge.Application.Abstractions.Repositories;
 
 public interface IOrganizationMemberRepository : IGenericRepository<OrganizationMember>
 {
+    Task<OrganizationMember?> GetByUserIdAsync(int userId, CancellationToken cancellationToken = default);
 }

@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using SkillBridge.Application.Abstractions.Repositories;
 using SkillBridge.Domain.Entities.Accounts;
 using SkillBridge.Domain.Entities.Portfolio;
@@ -12,5 +13,10 @@ public class OrganizationMemberRepository : GenericRepository<OrganizationMember
 {
     public OrganizationMemberRepository(AppDbContext context) : base(context)
     {
+    }
+
+    public async Task<OrganizationMember?> GetByUserIdAsync(int userId, CancellationToken cancellationToken = default)
+    {
+        return await DbSet.FirstOrDefaultAsync(member => member.UserId == userId, cancellationToken);
     }
 }
