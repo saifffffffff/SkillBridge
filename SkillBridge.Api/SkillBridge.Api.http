@@ -6,6 +6,40 @@ Content-Type: application/json
 
 { "email": "coordinator@skillbridge.test", "password": "Local-Test-User-1" }
 
+
+
+### Login as seeded student: 200
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "student@skillbridge.test", "password": "Local-Test-User-1" }
+
+### Login as seeded employer-only organization member: 200
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "employer@skillbridge.test", "password": "Local-Test-User-1" }
+
+### Login as seeded mentor-only organization member: 200
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "mentor@skillbridge.test", "password": "Local-Test-User-1" }
+
+### Login as seeded organization member who can employ and mentor: 200
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "employer.mentor@skillbridge.test", "password": "Local-Test-User-1" }
+
+
+
+
+
+
+
+
+
 ### Wrong password: 401
 POST {{host}}/api/auth/login
 Content-Type: application/json
@@ -63,7 +97,7 @@ Content-Type: application/json
 
 ### Who am I, with the token from "Login as the new student": 200
 GET {{host}}/api/auth/me
-Authorization: Bearer {{login.response.body.$.token}}
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJTa2lsbEJyaWRnZSIsImlzcyI6IlNraWxsQnJpZGdlIiwiZXhwIjoxNzk4NzQ5NTgzLCJzdWIiOiI0IiwiZW1haWwiOiJtZW50b3JAc2tpbGxicmlkZ2UudGVzdCIsImh0dHA6Ly9zY2hlbWFzLm1pY3Jvc29mdC5jb20vd3MvMjAwOC8wNi9pZGVudGl0eS9jbGFpbXMvcm9sZSI6Ik9yZ2FuaXphdGlvbk1lbWJlciIsIm5hbWUiOiJUZXN0IE1lbnRvciIsInBlcm1pc3Npb24iOiJtZW50b3IiLCJpYXQiOjE3OTg3NDU5ODMsIm5iZiI6MTc5ODc0NTk4M30.65u0fGwFVdDVoaDZ6WMrHWu1MkKJpJ3O2MaQjaD2P0k
 
 ### Who am I, without a token: 401
 GET {{host}}/api/auth/me
