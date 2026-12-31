@@ -1,10 +1,11 @@
 using SkillBridge.Application.Abstractions;
 using SkillBridge.Application.Abstractions.Repositories;
 using SkillBridge.Application.Abstractions.Security;
-using SkillBridge.Application.Common;
+
 using SkillBridge.Application.Features.Authentication.DTOs;
 using SkillBridge.Domain.Entities.Accounts;
 using SkillBridge.Domain.Enums;
+using SkillBridge.Domain.Primitives;
 
 namespace SkillBridge.Application.Features.Authentication.Services;
 
@@ -30,19 +31,19 @@ public class RegistrationService : IRegistrationService
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<RegisterResult> RegisterStudentAsync(RegisterStudentRequest request, CancellationToken cancellationToken = default)
+    public async Task<Result<RegisterResponse>> RegisterStudentAsync(RegisterStudentRequest request, CancellationToken cancellationToken = default)
     {
         var email = request.Email.Trim();
         var universityNumber = request.UniversityNumber.Trim();
 
         if (await _users.ExistsByAsync(user => user.Email == email, cancellationToken))
         {
-            return new RegisterResult(null, "This email is already registered.");
+            return Error.ValueAlreadyExists("Email", email);
         }
 
         if (await _students.ExistsByAsync(student => student.UniversityNumber == universityNumber, cancellationToken))
         {
-            return new RegisterResult(null, "This university number is already registered.");
+            return Error.ValueAlreadyExists("UniversityNumber", universityNumber);
         }
 
         var user = CreateUser(request.FullName, email, request.Password, UserRole.Student);
@@ -57,16 +58,16 @@ public class RegistrationService : IRegistrationService
         await _students.AddAsync(student, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return new RegisterResult(new RegisterResponse(user.Id, user.FullName, user.Email, AppRoles.Student), null);
+        return new RegisterResponse(user.Id, user.FullName, user.Email, UserRole.Student.ToString());
     }
 
-    public async Task<RegisterResult> RegisterOrganizationMemberAsync(RegisterOrganizationMemberRequest request, CancellationToken cancellationToken = default)
+    public async Task<Result<RegisterResponse>> RegisterOrganizationMemberAsync(RegisterOrganizationMemberRequest request, CancellationToken cancellationToken = default)
     {
         var email = request.Email.Trim();
 
         if (await _users.ExistsByAsync(user => user.Email == email, cancellationToken))
         {
-            return new RegisterResult(null, "This email is already registered.");
+            return Error.ValueAlreadyExists("Email", email);
         }
 
         var user = CreateUser(request.FullName, email, request.Password, UserRole.OrganizationMember);
@@ -83,7 +84,7 @@ public class RegistrationService : IRegistrationService
         await _organizationMembers.AddAsync(member, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return new RegisterResult(new RegisterResponse(user.Id, user.FullName, user.Email, AppRoles.For(user)), null);
+        return new RegisterResponse(user.Id, user.FullName, user.Email, user.Role.ToString());
     }
 
     private User CreateUser(string fullName, string email, string password, UserRole role)

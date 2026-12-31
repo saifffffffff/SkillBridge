@@ -3,6 +3,7 @@ using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SkillBridge.Api.Extensions;
+using SkillBridge.Application.Common.Authorization;
 using SkillBridge.Application.Features.Authentication.DTOs;
 using SkillBridge.Application.Features.Authentication.Services;
 
@@ -10,44 +11,44 @@ namespace SkillBridge.Api.Controllers;
 
 [ApiController]
 [Route("api/auth")]
-public class AuthController : ControllerBase
+public class AuthController(IAuthService authService) : ApiControllerBase
 {
-    private readonly IAuthService _authService;
-    private readonly IValidator<LoginRequest> _loginValidator;
-
-    public AuthController(IAuthService authService, IValidator<LoginRequest> loginValidator)
-    {
-        _authService = authService;
-        _loginValidator = loginValidator;
-    }
 
     [AllowAnonymous]
     [HttpPost("login")]
-    public async Task<ActionResult<LoginResponse>> Login(LoginRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Login(LoginRequest request, CancellationToken cancellationToken)
     {
-        var validation = await _loginValidator.ValidateAsync(request, cancellationToken);
-        if (!validation.IsValid)
-        {
-            return BadRequest(new ValidationProblemDetails(validation.ToDictionary()));
-        }
+        //no need for this the validation result filter will handle it 
 
-        var response = await _authService.LoginAsync(request, cancellationToken);
-        if (response is null)
-        {
-            return Problem(
-                title: "Login failed",
-                detail: "Wrong email or password, or the account is not active.",
-                statusCode: StatusCodes.Status401Unauthorized);
-        }
+        //var validation = await loginValidator.ValidateAsync(request, cancellationToken);
+        //if (!validation.IsValid)
+        //{
+        //    return BadRequest(new ValidationProblemDetails(validation.ToDictionary()));
+        //}
 
-        return Ok(response);
+        var response = await authService.LoginAsync(request, cancellationToken);
+        
+        
+        // replaced with result pattern
+
+        //if (response is null)
+        //{
+        //    return Problem(
+        //        title: "Login failed",
+        //        detail: "Wrong email or password, or the account is not active.",
+        //        statusCode: StatusCodes.Status401Unauthorized);
+        //}
+
+        return HandleResult(response);
     }
 
     [HttpGet("me")]
+    [Authorize(Roles= Roles.OrganizationMember , Policy = Permissions.Employ)]
+    
     public ActionResult<CurrentUserResponse> Me()
     {
         return Ok(new CurrentUserResponse(
-            User.GetUserId(),
+            1,//User.GetUserId(),
             User.FindFirstValue("name")!,
             User.FindFirstValue("email")!,
             User.FindFirstValue("role")!));

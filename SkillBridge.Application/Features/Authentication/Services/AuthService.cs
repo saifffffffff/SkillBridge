@@ -1,41 +1,35 @@
 using SkillBridge.Application.Abstractions.Repositories;
 using SkillBridge.Application.Abstractions.Security;
-using SkillBridge.Application.Common;
 using SkillBridge.Application.Features.Authentication.DTOs;
 using SkillBridge.Domain.Enums;
+using SkillBridge.Domain.Primitives;
 
 namespace SkillBridge.Application.Features.Authentication.Services;
 
-public class AuthService : IAuthService
+public class AuthService(IUserRepository users , IOrganizationMemberRepository organizationMemberRepository,IPasswordService passwords , ITokenGenerator tokens) : IAuthService
 {
-    private readonly IUserRepository _users;
-    private readonly IPasswordService _passwords;
-    private readonly ITokenGenerator _tokens;
+    
 
-    public AuthService(IUserRepository users, IPasswordService passwords, ITokenGenerator tokens)
+    public async Task<Result<LoginResponse>> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default)
     {
-        _users = users;
-        _passwords = passwords;
-        _tokens = tokens;
-    }
+        var user = await users.GetByEmailAsync(request.Email, cancellationToken);
 
-    public async Task<LoginResponse?> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default)
-    {
-        var user = await _users.GetByEmailAsync(request.Email, cancellationToken);
-
-        if (user is null || !_passwords.Verify(user, request.Password))
+        if (user is null || !passwords.Verify(user, request.Password))
         {
-            return null;
+            return Error.Unauthorized();
         }
 
         if (user.Status != AccountStatus.Active)
         {
-            return null;
+            return Error.Unauthorized();
         }
 
-        var role = AppRoles.For(user);
-        var token = _tokens.Generate(user, role);
+        if (user.Role == UserRole.OrganizationMember)
+            user.OrganizationMember = await organizationMemberRepository.GetByUserIdAsync(user.Id);
+        
+        var token = await tokens.GenerateAsync(user);
 
-        return new LoginResponse(token.Value, token.ExpiresAt, user.Id, user.FullName, role);
+        return new LoginResponse(token.Value, token.ExpiresAt, user.Id, user.FullName, user.Role.ToString() );
+
     }
 }
