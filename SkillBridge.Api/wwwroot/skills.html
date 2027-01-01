@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Skills - SkillBridge</title>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header></header>
+  <main>
+    <h1>Skills</h1>
+    <p>Add or edit the skills that students and project briefs can choose from.</p>
+
+    <table>
+      <thead><tr><th>Name</th><th>Category</th><th></th></tr></thead>
+      <tbody id="skills"></tbody>
+    </table>
+
+    <h2>Add or edit a skill</h2>
+    <form id="skill" onsubmit="saveSkill(event)">
+      <input type="hidden" name="id">
+      <label>Name <input name="name" required maxlength="100"></label>
+      <label>Category <input name="category" maxlength="100"></label>
+      <button>Save</button>
+    </form>
+  </main>
+
+  <script src="js/site.js"></script>
+  <script>
+    let skills = [];
+
+    async function load() {
+      skills = await api("/api/skills");
+
+      showRows("skills", skills, skill => `
+        <tr>
+          <td>${esc(skill.name)}</td>
+          <td>${esc(skill.category) || "-"}</td>
+          <td><button class="small" onclick="editSkill(${skill.id})">Edit</button></td>
+        </tr>`);
+
+      clearForm();
+    }
+
+    function clearForm() {
+      const form = document.getElementById("skill");
+      form.reset();
+      form.elements.id.value = ""; // reset does not clear a hidden field
+    }
+
+    function editSkill(id) {
+      const skill = skills.find(item => item.id === id);
+      const form = document.getElementById("skill");
+      fillForm(form, skill);
+      form.scrollIntoView();
+    }
+
+    async function saveSkill(event) {
+      const data = readForm(event);
+      if (data.id) await api(`/api/skills/${data.id}`, "PUT", data);
+      else await api("/api/skills", "POST", data);
+
+      await load();
+      showMessage("The skill was saved.");
+    }
+
+    if (canManageSkills) load();
+    else location.href = "dashboard.html";
+  </script>
+</body>
+</html>

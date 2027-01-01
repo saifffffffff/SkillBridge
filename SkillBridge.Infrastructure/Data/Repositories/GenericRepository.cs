@@ -23,6 +23,11 @@ public class GenericRepository<TEntity>(AppDbContext context) : IGenericReposito
         await DbSet.AddAsync(entity);
     }
 
+    public void Remove(TEntity entity)
+    {
+        DbSet.Remove(entity);
+    }
+
     public async Task<bool> ExistsByAsync(Expression<Func<TEntity, bool>> predicate)
     {
         return await DbSet.AnyAsync(predicate);

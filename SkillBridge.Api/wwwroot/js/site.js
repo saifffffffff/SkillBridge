@@ -10,6 +10,7 @@ const isCoordinator = user.role === "Coordinator";
 const isEmployer = user.permissions.includes("employ");
 const isMentor = user.permissions.includes("mentor");
 const isAdmin = user.permissions.includes("register-members");
+const canManageSkills = user.permissions.includes("manage-skills");
 
 // ----- The menu: every role sees its own pages -----
 
@@ -31,6 +32,7 @@ document.querySelector("header").innerHTML = `
       <a href="dashboard.html">Dashboard</a>
       <a href="requests.html">Project requests</a>
       <a href="student-applications.html">Applications</a>` : ""}
+    ${canManageSkills ? `<a href="skills.html">Skills</a>` : ""}
     ${isAdmin ? `<a href="register.html">New account</a>` : ""}
     <a href="notifications.html">Notifications</a>
   </nav>
@@ -77,7 +79,7 @@ function readForm(event) {
   for (const name in data) {
     if (data[name] === "") data[name] = null;
   }
-  data.skillIds = form.getAll("skillIds"); // the checked skills
+  data.skillIds = form.getAll("skillIds").map(Number); // all the checked skills, as ids
   return data;
 }
 

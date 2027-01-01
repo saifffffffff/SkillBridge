@@ -17,6 +17,7 @@ using SkillBridge.Application.Features.Milestones.Services;
 using SkillBridge.Application.Features.Notifications.Services;
 using SkillBridge.Application.Features.Portfolio.Services;
 using SkillBridge.Application.Features.Projects.Services;
+using SkillBridge.Application.Features.Skills.Services;
 using SkillBridge.Application.Features.Students.Services;
 using SkillBridge.Application.Features.Submissions.Services;
 using SkillBridge.Application.Features.Teams.Services;
@@ -55,6 +56,7 @@ public static class DependencyInjection
 
     public static IServiceCollection AddFeatureServices(this IServiceCollection services)
     {
+        services.AddScoped<SkillService>();
         services.AddScoped<ProjectService>();
         services.AddScoped<StudentProfileService>();
         services.AddScoped<ApplicationService>();
@@ -112,6 +114,8 @@ public static class DependencyInjection
             options.AddPolicy(Permissions.RegisterMembers, policy => policy.RequireClaim(Permissions.ClaimType, Permissions.RegisterMembers));
 
             options.AddPolicy(Permissions.Employ, policy => policy.RequireClaim(Permissions.ClaimType, Permissions.Employ));
+
+            options.AddPolicy(Permissions.ManageSkills, policy => policy.RequireRole(Roles.Coordinator).RequireClaim(Permissions.ClaimType, Permissions.ManageSkills)); 
         });
 
         return services;

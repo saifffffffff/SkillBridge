@@ -22,11 +22,12 @@ public class JwtTokenGenerator(IOptions<JwtOptions> options) : ITokenGenerator
         List<Claim> claims =
         [
             new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
+            new Claim("name", user.FullName),
             new Claim(JwtRegisteredClaimNames.Email, user.Email),
-            new Claim(ClaimTypes.Role, user.Role.ToString()),
-            new Claim("name", user.FullName)
+            new Claim(ClaimTypes.Role, user.Role.ToString())
         ];
 
+        // permissions 
         if (user.Role == UserRole.OrganizationMember)
         {
             if (user.OrganizationMember!.CanEmploy)
@@ -37,7 +38,10 @@ public class JwtTokenGenerator(IOptions<JwtOptions> options) : ITokenGenerator
         }
 
         if (user.Role == UserRole.Coordinator && user.IsAdmin)
+        {
             claims.Add(new Claim(Permissions.ClaimType, Permissions.RegisterMembers));
+            claims.Add(new Claim(Permissions.ClaimType, Permissions.ManageSkills));
+        }
 
         var descriptor = new SecurityTokenDescriptor
         {
