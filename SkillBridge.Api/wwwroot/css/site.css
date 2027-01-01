@@ -29,6 +29,8 @@ button.small { padding: 1px 8px; }
 fieldset { border: 1px solid #ccc; margin: 0 0 12px; padding: 12px; }
 .check { display: inline-block; margin: 0 16px 6px 0; }
 .check input { display: inline; width: auto; }
+.skill-list { display: flex; flex-wrap: wrap; gap: 0 8px; }
+.skills .hint { margin: 0 0 8px; color: #666; font-size: 13px; }
 .filter { display: flex; flex-wrap: wrap; gap: 0 16px; align-items: end; }
 .filter button { margin-bottom: 12px; }
 .login { max-width: 300px; margin-top: 60px; }

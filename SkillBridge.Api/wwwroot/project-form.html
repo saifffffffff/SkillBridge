@@ -14,8 +14,11 @@
     <form id="form" onsubmit="save(event)">
       <label>Title <input name="title" required maxlength="200"></label>
       <label>Description <textarea name="description" required></textarea></label>
-      <p>Required skills</p>
-      <p id="skills"></p>
+      <fieldset class="skills">
+        <legend>Required skills</legend>
+        <p class="hint">Select one or more skills for this project.</p>
+        <div id="skills" class="skill-list"></div>
+      </fieldset>
       <label>Duration in weeks <input type="number" name="durationWeeks" min="1" required></label>
       <label>Hours a week <input type="number" name="weeklyHours" min="1"></label>
       <label>Number of students <input type="number" name="capacity" min="1" required></label>
@@ -41,6 +44,11 @@
 
     async function save(event) {
       const data = readForm(event);
+      if (data.skillIds.length === 0) {
+        showMessage("Select at least one required skill.");
+        return;
+      }
+
       if (id) await api(`/api/projects/${id}`, "PUT", data);
       else await api("/api/projects", "POST", data);
 
