@@ -21,95 +21,119 @@
     document.getElementById("back").href = `team.html?projectId=${projectId}`;
 
     async function load() {
-      const project = await api(`/api/projects/${projectId}`);
-      const students = await api(`/api/projects/${projectId}/accepted-students`); // accepted, and not in the team yet
-      const mentors = await api("/api/mentors");
-      const team = await api(teamUrl).catch(() => null); // there is no team before the coordinator forms it
-
-      const mentorOptions = mentors.map(mentor => `
-        <option value="${mentor.id}" ${mentor.fullName === team?.mentorName ? "selected" : ""}>
-          ${esc(mentor.fullName)} (${mentor.currentTeams} of ${mentor.maxTeams} teams)
-        </option>`).join("");
-
-      show("page", `<h2>${esc(project.title)}</h2>` +
-        (team ? showTeam(team, students, mentorOptions) : showNewTeam(project, students, mentorOptions)));
+      if (isCoordinator) await loadCoordinator();
+      else if (isMentor) await loadMentor();
+      else location.href = `project.html?id=${projectId}`;
     }
 
-    // ----- Before the team is formed -----
+    // ----- Coordinator: choose the accepted students for the team -----
 
-    function showNewTeam(project, students, mentorOptions) {
+    async function loadCoordinator() {
+      const project = await api(`/api/projects/${projectId}`);
+      const students = await api(`/api/projects/${projectId}/accepted-students`); // accepted, and not in the team yet
+      const team = await api(teamUrl).catch(() => null); // the employer may not have chosen a mentor yet
+
+      show("page", `<h2>${esc(project.title)}</h2>` +
+        (team ? showTeam(team, students) : showNewTeam(project, students)));
+    }
+
+    function showNewTeam(project, students) {
       if (students.length === 0) return "<p>The employer did not accept any student yet.</p>";
 
       return `
-        <p>Write a role for every student you want in the team. The project takes ${project.capacity} students.</p>
+        <p>Choose the accepted students for the team. The project takes ${project.capacity} students.
+          The mentor will assign their roles and the shared deliverables later.</p>
         <form onsubmit="createTeam(event)">
           ${students.map(student => `
-            <label>
+            <label class="check">
+              <input type="checkbox" class="member" data-application="${student.applicationId}">
               ${esc(student.studentName)}, ${esc(student.major)}
-              <input class="role" data-application="${student.applicationId}" maxlength="80" placeholder="Role in the team">
             </label>`).join("")}
-          <label>Mentor <select name="mentorId"><option value="">Choose later</option>${mentorOptions}</select></label>
-          <label>Shared deliverables <textarea name="sharedDeliverables"></textarea></label>
           <button>Form the team</button>
         </form>`;
     }
 
     async function createTeam(event) {
-      const data = readForm(event);
-      data.members = [...document.querySelectorAll(".role")]
-        .filter(input => input.value)
-        .map(input => ({ applicationId: input.dataset.application, roleTitle: input.value }));
+      event.preventDefault();
+      const members = [...document.querySelectorAll(".member:checked")]
+        .map(input => ({ applicationId: Number(input.dataset.application) })); // the mentor assigns the role later
+      if (members.length === 0) {
+        showMessage("Choose at least one student.");
+        return;
+      }
 
-      await api(teamUrl, "POST", data);
+      await api(teamUrl, "POST", { members });
       location.href = `team.html?projectId=${projectId}`;
     }
 
-    // ----- After the team is formed -----
-
-    function showTeam(team, students, mentorOptions) {
+    function showTeam(team, students) {
       return `
-        ${team.members.map(member => `
-          <form class="filter" onsubmit="changeRole(event, ${member.id})">
-            <label>Role of ${esc(member.studentName)} (${member.status})
-              <input name="roleTitle" value="${esc(member.roleTitle)}" required maxlength="80">
-            </label>
-            <button>Save</button>
-          </form>`).join("")}
-
-        <form class="filter" onsubmit="changeMentor(event)">
-          <label>Mentor
-            <select name="mentorId" required>${team.mentorName ? "" : `<option value="">Not chosen yet</option>`}${mentorOptions}</select>
-          </label>
-          <button>Save</button>
-        </form>
+        <p>The mentor assigns the roles and the shared deliverables.</p>
+        <table>
+          <thead><tr><th>Student</th><th>Role</th><th>Status</th></tr></thead>
+          ${team.members.map(member => `
+            <tr>
+              <td>${esc(member.studentName)}</td>
+              <td>${esc(member.roleTitle)}</td>
+              <td>${esc(member.status)}</td>
+            </tr>`).join("") || `<tr><td colspan="3">No students in the team yet.</td></tr>`}
+        </table>
 
         ${students.length === 0 ? "" : `
           <h2>Add a student</h2>
-          <form onsubmit="addMember(event)">
+          <form class="filter" onsubmit="addMember(event)">
             <label>Student
               <select name="applicationId">
                 ${students.map(student => `<option value="${student.applicationId}">${esc(student.studentName)}</option>`).join("")}
               </select>
             </label>
-            <label>Role <input name="roleTitle" required maxlength="80"></label>
             <button>Add</button>
           </form>`}`;
     }
 
+    async function addMember(event) {
+      const data = readForm(event);
+      await api(`${teamUrl}/members`, "POST", { applicationId: Number(data.applicationId) });
+      await loadCoordinator();
+      showMessage("Student added.");
+    }
+
+    // ----- Mentor: assign roles and shared deliverables -----
+
+    async function loadMentor() {
+      const team = await api(teamUrl);
+
+      show("page", `
+        <h2>${esc(team.projectTitle)}</h2>
+        <p>Assign a role to every student in the team and write the shared deliverables.</p>
+
+        <h2>Roles</h2>
+        ${team.members.map(member => `
+          <form class="filter" onsubmit="changeRole(event, ${member.id})">
+            <label>Role of ${esc(member.studentName)} (${esc(member.status)})
+              <input name="roleTitle" value="${esc(member.roleTitle === "Unassigned" ? "" : member.roleTitle)}"
+                placeholder="Role in the team" required maxlength="80">
+            </label>
+            <button>Save</button>
+          </form>`).join("") || "<p>No students in the team yet.</p>"}
+
+        <h2>Shared deliverables</h2>
+        <form onsubmit="saveDeliverables(event)">
+          <label>Shared deliverables
+            <textarea name="sharedDeliverables" maxlength="4000">${esc(team.sharedDeliverables ?? "")}</textarea>
+          </label>
+          <button>Save</button>
+        </form>`);
+    }
+
     async function changeRole(event, memberId) {
       await api(`${teamUrl}/members/${memberId}`, "PUT", readForm(event));
-      showMessage("Saved.");
+      showMessage("Role saved.");
     }
 
-    async function changeMentor(event) {
-      await api(`${teamUrl}/mentor`, "PUT", readForm(event));
-      await load();
-      showMessage("Saved.");
-    }
-
-    async function addMember(event) {
-      await api(`${teamUrl}/members`, "POST", readForm(event));
-      load();
+    async function saveDeliverables(event) {
+      await api(`${teamUrl}/deliverables`, "PUT", readForm(event));
+      showMessage("Shared deliverables saved.");
     }
 
     load();

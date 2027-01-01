@@ -13,6 +13,7 @@
     <table class="details" id="details"></table>
     <div id="student"></div>
     <div id="coordinator"></div>
+    <div id="employer"></div>
     <div id="decisions"></div>
   </main>
 
@@ -39,7 +40,9 @@
 
       if (isStudent) showStudent(project);
       if (isCoordinator) showCoordinator(project);
-      if (isCoordinator || await isMyProject()) showDecisions();
+      const myProject = await isMyProject();
+      if (isCoordinator || myProject) showDecisions();
+      if (myProject) showEmployer(project);
     }
 
     async function isMyProject() {
@@ -130,6 +133,38 @@
     async function archive() {
       await api(`/api/projects/${id}/archive`, "POST");
       load();
+    }
+
+    // ----- Employer: choose the mentor after the project is published -----
+
+    async function showEmployer(project) {
+      if (!["Published", "Archived"].includes(project.status)) return;
+
+      const team = await api(`/api/projects/${id}/team`).catch(() => null); // there is no team before a mentor is chosen
+      const mentors = await api("/api/mentors");
+      const mentorOptions = mentors.map(mentor => `
+        <option value="${mentor.id}" ${mentor.id === team?.mentorId ? "selected" : ""}>
+          ${esc(mentor.fullName)} (${mentor.currentTeams} of ${mentor.maxTeams} teams)
+        </option>`).join("");
+
+      show("employer", `
+        <h2>Mentor</h2>
+        <p>${team?.mentorName ? `Current mentor: ${esc(team.mentorName)}` : "No mentor chosen yet."}</p>
+        <form class="filter" onsubmit="chooseMentor(event)">
+          <label>Choose a mentor
+            <select name="mentorId" required>
+              <option value="">Choose a mentor</option>${mentorOptions}
+            </select>
+          </label>
+          <button>Save</button>
+        </form>`);
+    }
+
+    async function chooseMentor(event) {
+      const data = readForm(event);
+      await api(`/api/projects/${id}/team/mentor`, "PUT", { mentorId: Number(data.mentorId) });
+      await load();
+      showMessage("Mentor saved.");
     }
 
     // ----- Employer and coordinator -----

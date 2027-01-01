@@ -21,7 +21,7 @@ public class TeamsController(TeamService teamService) : ApiControllerBase
     }
 
     [HttpGet("mentors")]
-    [Authorize(Roles = Roles.Coordinator)]
+    [Authorize(Policy = Permissions.Employ)]
     public async Task<IActionResult> GetMentors()
     {
         return HandleResult(await teamService.GetMentorsAsync());
@@ -42,14 +42,21 @@ public class TeamsController(TeamService teamService) : ApiControllerBase
     }
 
     [HttpPut("projects/{projectId:int}/team/members/{memberId:int}")]
-    [Authorize(Roles = Roles.Coordinator)]
+    [Authorize(Policy = Permissions.Mentor)]
     public async Task<IActionResult> ChangeRole(int projectId, int memberId, ChangeRoleRequest request)
     {
         return HandleResult(await teamService.ChangeRoleAsync(projectId, memberId, request));
     }
 
+    [HttpPut("projects/{projectId:int}/team/deliverables")]
+    [Authorize(Policy = Permissions.Mentor)]
+    public async Task<IActionResult> UpdateSharedDeliverables(int projectId, UpdateSharedDeliverablesRequest request)
+    {
+        return HandleResult(await teamService.UpdateSharedDeliverablesAsync(projectId, request));
+    }
+
     [HttpPut("projects/{projectId:int}/team/mentor")]
-    [Authorize(Roles = Roles.Coordinator)]
+    [Authorize(Policy = Permissions.Employ)]
     public async Task<IActionResult> AssignMentor(int projectId, AssignMentorRequest request)
     {
         return HandleResult(await teamService.AssignMentorAsync(projectId, request));
@@ -62,13 +69,6 @@ public class TeamsController(TeamService teamService) : ApiControllerBase
     public async Task<IActionResult> Join(int projectId)
     {
         return HandleResult(await teamService.JoinAsync(projectId));
-    }
-
-    [HttpPost("projects/{projectId:int}/team/decline")]
-    [Authorize(Roles = Roles.Student)]
-    public async Task<IActionResult> Decline(int projectId)
-    {
-        return HandleResult(await teamService.DeclineAsync(projectId));
     }
 
     // ----- Any role: the service checks who can see the team -----

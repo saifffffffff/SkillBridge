@@ -1,6 +1,6 @@
 namespace SkillBridge.Application.Features.Teams.DTOs;
 
-/// <summary>MentorId can be empty: the team then waits until a mentor is free.</summary>
-public record CreateTeamRequest(List<TeamMemberRequest> Members, int? MentorId, string? SharedDeliverables);
+/// <summary>The coordinator only picks the accepted students; the mentor assigns roles and deliverables later.</summary>
+public record CreateTeamRequest(List<TeamMemberRequest> Members);
 
-public record TeamMemberRequest(int ApplicationId, string RoleTitle);
+public record TeamMemberRequest(int ApplicationId);

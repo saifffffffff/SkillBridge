@@ -13,7 +13,7 @@
     <p><a href="project-form.html">Add a project</a></p>
     <table>
       <thead>
-        <tr><th>Project</th><th>Status</th><th>Apply before</th><th></th><th></th><th></th></tr>
+        <tr><th>Project</th><th>Status</th><th>Apply before</th><th></th><th></th><th></th><th></th></tr>
       </thead>
       <tbody id="projects"></tbody>
     </table>
@@ -31,6 +31,7 @@
           <td>${project.expiresAt ?? "-"}</td>
           <td><a href="applicants.html?projectId=${project.id}">Applicants</a></td>
           <td><a href="team.html?projectId=${project.id}">Team</a></td>
+          <td>${["Published", "Archived"].includes(project.status) ? `<a href="project.html?id=${project.id}">Choose mentor</a>` : ""}</td>
           <td>${["PendingReview", "Returned", "Published"].includes(project.status) ? `<a href="project-form.html?id=${project.id}">Edit</a>` : ""}</td>
         </tr>`);
     }

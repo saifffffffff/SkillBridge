@@ -24,12 +24,12 @@
     let skills = [];
 
     async function load() {
-      if (isCoordinator) show("manage", `<a href="manage-team.html?projectId=${projectId}">Form or change the team</a>`);
-
       const team = await api(`/api/projects/${projectId}/team`);
       const me = team.members.find(member => isStudent && member.studentName === user.fullName);
       isMember = me?.status === "Joined";
       isTeamMentor = isMentor && (await api("/api/teams/mine")).some(item => item.projectId == projectId);
+      if (isCoordinator) show("manage", `<a href="manage-team.html?projectId=${projectId}">Form or change the team</a>`);
+      else if (isTeamMentor) show("manage", `<a href="manage-team.html?projectId=${projectId}">Assign roles and shared deliverables</a>`);
       skills = await api("/api/skills");
 
       showTeam(team, me);
@@ -53,17 +53,13 @@
             <tr><td>${esc(member.studentName)}</td><td>${esc(member.roleTitle)}</td><td>${member.status}</td></tr>`).join("")}
         </table>
         ${me?.status === "Invited" ? `
-          <p>The coordinator added you to this team. Do you want to join?</p>
-          <button onclick="answer('join')">Join</button>
-          <button onclick="answer('decline')">Decline</button>` : ""}`);
+          <p>You were added to this team. Do you want to join?</p>
+          <button onclick="join()">Join</button>` : ""}`);
     }
 
-    async function answer(choice) {
-      if (choice === "decline" && !confirm("You will lose your place in this project. Continue?")) return;
-
-      await api(`/api/projects/${projectId}/team/${choice}`, "POST");
-      if (choice === "decline") location.href = "teams.html";
-      else load();
+    async function join() {
+      await api(`/api/projects/${projectId}/team/join`, "POST");
+      await load();
     }
 
     // ----- Milestones -----

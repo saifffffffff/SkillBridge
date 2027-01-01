@@ -229,26 +229,43 @@ Content-Type: application/json
 
 { "email": "mentor@skillbridge.test", "password": "Local-Test-User-1" }
 
-### Coordinator: the accepted students of a project, and the mentors
+### Coordinator: the accepted students of a project
 GET {{host}}/api/projects/1/accepted-students
 Authorization: Bearer {{coordinator.response.body.$.token}}
 
-###
+### Employer: the available mentors
 GET {{host}}/api/mentors
-Authorization: Bearer {{coordinator.response.body.$.token}}
+Authorization: Bearer {{employer.response.body.$.token}}
 
-### Coordinator forms the team (mentorId is optional)
+### Employer chooses the mentor of the project (creates the team if needed)
+PUT {{host}}/api/projects/1/team/mentor
+Authorization: Bearer {{employer.response.body.$.token}}
+Content-Type: application/json
+
+{ "mentorId": 4 }
+
+### Coordinator forms the team from accepted students
 POST {{host}}/api/projects/1/team
 Authorization: Bearer {{coordinator.response.body.$.token}}
 Content-Type: application/json
 
-{
-  "members": [ { "applicationId": 1, "roleTitle": "Backend developer" } ],
-  "mentorId": 4,
-  "sharedDeliverables": "Source code and a short report"
-}
+{ "members": [ { "applicationId": 1 } ] }
 
-### Student joins the team (or /decline)
+### Mentor assigns a role to a team member
+PUT {{host}}/api/projects/1/team/members/1
+Authorization: Bearer {{mentor.response.body.$.token}}
+Content-Type: application/json
+
+{ "roleTitle": "Backend developer" }
+
+### Mentor writes the shared deliverables
+PUT {{host}}/api/projects/1/team/deliverables
+Authorization: Bearer {{mentor.response.body.$.token}}
+Content-Type: application/json
+
+{ "sharedDeliverables": "Source code and a short report" }
+
+### Student joins the team
 POST {{host}}/api/projects/1/team/join
 Authorization: Bearer {{student.response.body.$.token}}
 

@@ -7,6 +7,8 @@ using SkillBridge.Domain.Entities.Opportunities;
 using SkillBridge.Domain.Enums;
 using SkillBridge.Domain.Primitives;
 using ApplicationEntity = SkillBridge.Domain.Entities.Opportunities.Application;
+using Team = SkillBridge.Domain.Entities.Teamwork.Team;
+using TeamMember = SkillBridge.Domain.Entities.Teamwork.TeamMember;
 
 namespace SkillBridge.Application.Features.Applications.Services;
 
@@ -14,6 +16,7 @@ public class ApplicationService(
     IApplicationRepository applications,
     IProjectRepository projects,
     IStudentRepository students,
+    ITeamRepository teams,
     INotificationRepository notifications,
     ICurrentUser currentUser,
     IUnitOfWork unitOfWork)
@@ -191,11 +194,48 @@ public class ApplicationService(
             }
         }
 
+        if (newStatus == ApplicationStatus.Accepted)
+        {
+            await AddToTeamAsync(application);
+        }
+
         ChangeStatus(application, newStatus, request.Note);
         await notifications.SendAsync(application.StudentId, $"Your application to '{application.Project.Title}' is now: {newStatus}.");
         await unitOfWork.SaveChangesAsync();
 
         return await GetByIdAsync(id);
+    }
+
+    /// <summary>An accepted student goes into the project's team directly; the mentor assigns the role later.</summary>
+    private async Task AddToTeamAsync(ApplicationEntity application)
+    {
+        var team = await teams.GetByProjectIdAsync(application.ProjectId);
+        if (team is null)
+        {
+            team = new Team
+            {
+                ProjectId = application.ProjectId,
+                Project = application.Project,
+                FormedById = currentUser.UserId,
+                CreatedAt = DateTime.UtcNow
+            };
+            await teams.AddAsync(team);
+        }
+
+        if (team.Members.Any(member => member.Application.Id == application.Id))
+        {
+            return;
+        }
+
+        team.Members.Add(new TeamMember
+        {
+            Application = application,
+            RoleTitle = "Unassigned",
+            Status = MemberStatus.Invited
+        });
+        await notifications.SendAsync(
+            application.StudentId,
+            $"You were added to the team of '{application.Project.Title}'. Please confirm joining.");
     }
 
     /// <summary>Changes the status and keeps who changed it and when (FR 39).</summary>

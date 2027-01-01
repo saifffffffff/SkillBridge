@@ -19,6 +19,8 @@ public class TeamService(
     ICurrentUser currentUser,
     IUnitOfWork unitOfWork)
 {
+    private const string UnassignedRole = "Unassigned";
+
     /// <summary>The accepted students who are not in the team yet.</summary>
     public async Task<Result<List<AcceptedStudentResponse>>> GetAcceptedStudentsAsync(int projectId)
     {
@@ -69,22 +71,12 @@ public class TeamService(
         {
             Project = project,
             FormedById = currentUser.UserId,
-            SharedDeliverables = request.SharedDeliverables?.Trim(),
             CreatedAt = DateTime.UtcNow
         };
 
         foreach (var member in request.Members)
         {
             var error = await AddMemberToTeamAsync(team, member);
-            if (error is not null)
-            {
-                return error;
-            }
-        }
-
-        if (request.MentorId is not null)
-        {
-            var error = await SetMentorAsync(team, request.MentorId.Value);
             if (error is not null)
             {
                 return error;
@@ -135,13 +127,18 @@ public class TeamService(
             return Error.NotFound("Team member", memberId.ToString());
         }
 
+        if (team.MentorId != currentUser.UserId)
+        {
+            return Error.Forbidden();
+        }
+
         member.RoleTitle = request.RoleTitle.Trim();
         await unitOfWork.SaveChangesAsync();
 
         return ToResponse(team);
     }
 
-    public async Task<Result<TeamResponse>> AssignMentorAsync(int projectId, AssignMentorRequest request)
+    public async Task<Result<TeamResponse>> UpdateSharedDeliverablesAsync(int projectId, UpdateSharedDeliverablesRequest request)
     {
         var team = await teams.GetByProjectIdAsync(projectId);
         if (team is null)
@@ -149,12 +146,56 @@ public class TeamService(
             return Error.NotFound("Team of project", projectId.ToString());
         }
 
-        if (team.Project.Status == ProjectStatus.Completed)
+        if (team.MentorId != currentUser.UserId)
+        {
+            return Error.Forbidden();
+        }
+
+        team.SharedDeliverables = string.IsNullOrWhiteSpace(request.SharedDeliverables)
+            ? null
+            : request.SharedDeliverables.Trim();
+        await unitOfWork.SaveChangesAsync();
+
+        return ToResponse(team);
+    }
+
+    public async Task<Result<TeamResponse>> AssignMentorAsync(int projectId, AssignMentorRequest request)
+    {
+        var project = await projects.GetWithDetailsAsync(projectId);
+        if (project is null)
+        {
+            return Error.NotFound("Project", projectId.ToString());
+        }
+
+        if (project.EmployerId != currentUser.UserId)
+        {
+            return Error.Forbidden();
+        }
+
+        if (project.Status == ProjectStatus.Completed)
         {
             return Error.BusinessRuleViolation("The project is completed.");
         }
 
-        if (team.MentorId == request.MentorId)
+        if (project.Status is not (ProjectStatus.Published or ProjectStatus.Archived))
+        {
+            return Error.BusinessRuleViolation("Only a published project can have a mentor.");
+        }
+
+        var team = await teams.GetByProjectIdAsync(projectId);
+        if (team is null)
+        {
+            // The employer chooses the mentor right after publishing, before the coordinator forms the team.
+            team = new Team
+            {
+                ProjectId = project.Id,
+                Project = project,
+                FormedById = currentUser.UserId,
+                CreatedAt = DateTime.UtcNow
+            };
+            await teams.AddAsync(team);
+        }
+        else if (team.MentorId == request.MentorId)
         {
             return ToResponse(team);
         }
@@ -213,36 +254,6 @@ public class TeamService(
         return ToResponse(team);
     }
 
-    /// <summary>The student refuses the place: it becomes free again and the coordinator is informed.</summary>
-    public async Task<Result<TeamResponse>> DeclineAsync(int projectId)
-    {
-        var team = await teams.GetByProjectIdAsync(projectId);
-        var member = team?.Members.FirstOrDefault(item => item.Application.StudentId == currentUser.UserId && item.Status == MemberStatus.Invited);
-        if (team is null || member is null)
-        {
-            return Error.NotFound("Invitation to project", projectId.ToString());
-        }
-
-        member.Status = MemberStatus.Declined;
-
-        // The application is no longer Accepted, so it does not count in the project's capacity.
-        member.Application.Status = ApplicationStatus.Withdrawn;
-        member.Application.StatusChanges.Add(new ApplicationStatusChange
-        {
-            NewStatus = ApplicationStatus.Withdrawn,
-            Note = "The student refused the place in the team.",
-            ChangedById = currentUser.UserId,
-            ChangedAt = DateTime.UtcNow
-        });
-
-        await notifications.SendAsync(
-            team.FormedById,
-            $"{member.Application.Student.User.FullName} refused the place in the team of '{team.Project.Title}'.");
-        await unitOfWork.SaveChangesAsync();
-
-        return ToResponse(team);
-    }
-
     /// <summary>Returns an error when the student was not accepted in this project or is already in the team.</summary>
     private async Task<Error?> AddMemberToTeamAsync(Team team, TeamMemberRequest request)
     {
@@ -257,7 +268,7 @@ public class TeamService(
             return Error.BusinessRuleViolation($"{application.Student.User.FullName} is already in the team.");
         }
 
-        team.Members.Add(new TeamMember { Application = application, RoleTitle = request.RoleTitle.Trim() });
+        team.Members.Add(new TeamMember { Application = application, RoleTitle = UnassignedRole });
         await notifications.SendAsync(
             application.StudentId,
             $"You were added to the team of '{team.Project.Title}'. Please confirm joining.");
@@ -297,6 +308,7 @@ public class TeamService(
             team.Id,
             team.ProjectId,
             team.Project.Title,
+            team.MentorId ?? team.Mentor?.UserId,
             team.Mentor?.User.FullName,
             team.SharedDeliverables,
             team.Members

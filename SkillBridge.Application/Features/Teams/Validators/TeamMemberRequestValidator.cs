@@ -7,6 +7,6 @@ public class TeamMemberRequestValidator : AbstractValidator<TeamMemberRequest>
 {
     public TeamMemberRequestValidator()
     {
-        RuleFor(request => request.RoleTitle).NotEmpty().MaximumLength(80);
+        RuleFor(request => request.ApplicationId).GreaterThan(0);
     }
 }

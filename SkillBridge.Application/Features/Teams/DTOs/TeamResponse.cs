@@ -6,6 +6,7 @@ public record TeamResponse(
     int Id,
     int ProjectId,
     string ProjectTitle,
+    int? MentorId,
     string? MentorName,
     string? SharedDeliverables,
     List<TeamMemberResponse> Members);
