@@ -1,31 +1,16 @@
 namespace SkillBridge.Domain.Primitives;
 
+/// <summary>What a service returns: a value when it succeeds, or an error.</summary>
 public class Result<T>
 {
-    public Error? Error { get; }
     public T? Value { get; }
-    public bool IsSuccess { get; }
-    public bool IsFailure { get; }
+    public Error? Error { get; }
+    public bool IsSuccess => Error is null;
 
-    public Result(T value)
-    {
-        Value = value;
-        Error = null;
-        IsSuccess = true;
-        IsFailure = false;
-    }
+    private Result(T value) => Value = value;
+    private Result(Error error) => Error = error;
 
-    public Result(Error error)
-    {
-        ArgumentNullException.ThrowIfNull(error);
-
-        Value = default;
-        Error = error;
-        IsSuccess = false;
-        IsFailure = true;
-    }
-
+    // A service writes "return value;" or "return Error.NotFound(...);" and it becomes a Result.
     public static implicit operator Result<T>(T value) => new(value);
-
     public static implicit operator Result<T>(Error error) => new(error);
 }

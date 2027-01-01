@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Applicants - SkillBridge</title>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header></header>
+  <main>
+    <h1>Applicants</h1>
+    <p id="project"></p>
+    <label>Show only students who know
+      <select id="skill" onchange="load()"></select>
+    </label>
+    <div id="applicants"></div>
+  </main>
+
+  <script src="js/site.js"></script>
+  <script>
+    const projectId = params.get("projectId");
+
+    async function loadProject() {
+      const project = await api(`/api/projects/${projectId}`);
+      show("project", `<a href="project.html?id=${projectId}">${esc(project.title)}</a>, ${project.capacity} students`);
+      show("skill", `<option value="">Any skill</option>` +
+        project.skills.map(skill => `<option value="${skill.id}">${esc(skill.name)}</option>`).join(""));
+    }
+
+    async function load() {
+      const skillId = document.getElementById("skill").value;
+      const applicants = await api(`/api/projects/${projectId}/applications?skillId=${skillId}`);
+      show("applicants", applicants.map(showApplicant).join("") || "<p>No applicants.</p>");
+    }
+
+    function showApplicant(applicant) {
+      return `
+        <h2>${esc(applicant.studentName)}</h2>
+        <table class="details">
+          <tr><th>Application</th><td>${words(applicant.status)}, sent ${time(applicant.submittedAt)}</td></tr>
+          <tr><th>Major</th><td>${esc(applicant.major ?? "-")}</td></tr>
+          <tr><th>Interests</th><td>${esc(applicant.interests ?? "-")}</td></tr>
+          <tr><th>Skills</th><td>${applicant.skills.map(skill => `
+            ${esc(skill.name)} (${skill.level})
+            ${skill.evidence.map(item => `<a href="${esc(item.url)}" target="_blank">${esc(item.title)}</a>`).join(" ")}<br>`).join("")}</td></tr>
+          <tr><th>Previous projects</th><td>${applicant.priorProjects.map(project => `
+            ${esc(project.title)}: ${esc(project.description)}<br>`).join("") || "-"}</td></tr>
+          <tr><th>Fits the project</th><td>${applicant.match.isEligible ? "Yes" : `No. ${esc(applicant.match.reasons.join(" "))}`}</td></tr>
+        </table>
+        ${showActions(applicant)}`;
+    }
+
+    /** The steps are: Submitted, Eligibility Check, Shortlisted, and then Accepted or Rejected. */
+    function showActions(applicant) {
+      if (!["Submitted", "EligibilityCheck", "Shortlisted"].includes(applicant.status)) return "";
+
+      return `
+        <form onsubmit="changeStatus(event, ${applicant.applicationId})">
+          <label>Note (needed to accept or reject) <textarea name="note"></textarea></label>
+          ${applicant.status === "Submitted" ? `<button name="status" value="EligibilityCheck">Start eligibility check</button>` : ""}
+          ${applicant.status === "EligibilityCheck" ? `<button name="status" value="Shortlisted">Shortlist</button>` : ""}
+          ${applicant.status === "Shortlisted" ? `<button name="status" value="Accepted">Accept</button>` : ""}
+          <button name="status" value="Rejected">Reject</button>
+        </form>`;
+    }
+
+    async function changeStatus(event, id) {
+      await api(`/api/applications/${id}/status`, "PUT", readForm(event));
+      load();
+    }
+
+    loadProject();
+    load();
+  </script>
+</body>
+</html>

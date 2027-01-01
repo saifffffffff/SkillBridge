@@ -1,13 +1,8 @@
 namespace SkillBridge.Application.Abstractions.Security;
 
+/// <summary>The logged-in user, read from the token.</summary>
 public interface ICurrentUser
 {
-    int? UserId { get; }
-    int? StudentId { get; }
-    int? CoordinatorId { get; }
-    int? OrganizationMemberId { get; }
-
-    Task<int?> GetStudentIdAsync(CancellationToken cancellationToken = default);
-    Task<int?> GetCoordinatorIdAsync(CancellationToken cancellationToken = default);
-    Task<int?> GetOrganizationMemberIdAsync(CancellationToken cancellationToken = default);
+    int UserId { get; }
+    bool IsCoordinator { get; }
 }

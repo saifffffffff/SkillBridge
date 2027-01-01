@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229215401_Create_Datebase";
+    public override string LastMigrationId => "20270101070834_Add_User_IsAdmin";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -105,6 +105,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(100)
                     .HasColumnType("nvarchar(100)");
 
+                b.Property<string>("Phone")
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
                 b.Property<string>("UniversityNumber")
                     .IsRequired()
                     .HasMaxLength(20)
@@ -143,6 +147,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasMaxLength(120)
                     .HasColumnType("nvarchar(120)");
+
+                b.Property<bool>("IsAdmin")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bit")
+                    .HasDefaultValue(false);
 
                 b.Property<string>("PasswordHash")
                     .IsRequired()
@@ -466,6 +475,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("MentorshipCommitment")
                     .IsRequired()
                     .HasColumnType("nvarchar(max)");
+
+                b.Property<DateOnly?>("StartDate")
+                    .HasColumnType("date");
 
                 b.Property<string>("Status")
                     .IsRequired()

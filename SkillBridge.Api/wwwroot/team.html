@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Team - SkillBridge</title>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header></header>
+  <main>
+    <h1 id="title">Team</h1>
+    <p id="manage"></p>
+    <div id="team"></div>
+    <div id="milestones"></div>
+    <div id="completion"></div>
+  </main>
+
+  <script src="js/site.js"></script>
+  <script>
+    const projectId = params.get("projectId");
+    let isTeamMentor = false; // the mentor of this team, not of another one
+    let isMember = false;     // a student who joined this team
+    let skills = [];
+
+    async function load() {
+      if (isCoordinator) show("manage", `<a href="manage-team.html?projectId=${projectId}">Form or change the team</a>`);
+
+      const team = await api(`/api/projects/${projectId}/team`);
+      const me = team.members.find(member => isStudent && member.studentName === user.fullName);
+      isMember = me?.status === "Joined";
+      isTeamMentor = isMentor && (await api("/api/teams/mine")).some(item => item.projectId == projectId);
+      skills = await api("/api/skills");
+
+      showTeam(team, me);
+      await showCompletion();
+      showMilestones();
+    }
+
+    // ----- Team -----
+
+    function showTeam(team, me) {
+      show("title", esc(team.projectTitle));
+      show("team", `
+        <p>
+          Mentor: ${esc(team.mentorName ?? "no mentor yet")}<br>
+          Shared deliverables: ${esc(team.sharedDeliverables ?? "-")}<br>
+          <a href="project.html?id=${projectId}">Project details</a>
+        </p>
+        <table>
+          <thead><tr><th>Student</th><th>Role</th><th>Status</th></tr></thead>
+          ${team.members.map(member => `
+            <tr><td>${esc(member.studentName)}</td><td>${esc(member.roleTitle)}</td><td>${member.status}</td></tr>`).join("")}
+        </table>
+        ${me?.status === "Invited" ? `
+          <p>The coordinator added you to this team. Do you want to join?</p>
+          <button onclick="answer('join')">Join</button>
+          <button onclick="answer('decline')">Decline</button>` : ""}`);
+    }
+
+    async function answer(choice) {
+      if (choice === "decline" && !confirm("You will lose your place in this project. Continue?")) return;
+
+      await api(`/api/projects/${projectId}/team/${choice}`, "POST");
+      if (choice === "decline") location.href = "teams.html";
+      else load();
+    }
+
+    // ----- Milestones -----
+
+    async function showMilestones() {
+      const milestones = await api(`/api/projects/${projectId}/milestones`);
+
+      show("milestones", `
+        <h2>Milestones</h2>
+        ${milestones.map(showMilestone).join("") || "<p>No milestones yet.</p>"}
+        ${isMember || isTeamMentor ? `<p><a href="milestone.html?projectId=${projectId}">Add a milestone</a></p>` : ""}`);
+    }
+
+    function showMilestone(milestone) {
+      const today = new Date().toISOString().slice(0, 10);
+      const isLate = milestone.status !== "Approved" && milestone.dueDate < today;
+
+      return `
+        <h3>${esc(milestone.title)}</h3>
+        <p>
+          ${words(milestone.status)}, due ${milestone.dueDate}
+          ${isLate ? `<span class="late">(late)</span>` : ""}<br>
+          ${esc(milestone.description)}
+        </p>
+        <table>
+          <thead><tr><th>Task</th><th>Student</th><th>Acceptance criteria</th><th>Deadline</th><th>Status</th></tr></thead>
+          ${milestone.tasks.map(task => `
+            <tr>
+              <td><a href="task.html?projectId=${projectId}&id=${task.id}">${esc(task.title)}</a></td>
+              <td>${esc(task.assigneeName)}</td>
+              <td class="text">${esc(task.acceptanceCriteria)}</td>
+              <td>${task.deadline}</td>
+              <td>${words(task.status)}</td>
+            </tr>`).join("")}
+        </table>
+        ${milestone.status === "Pending" ? showPlanActions(milestone) : ""}
+        ${milestone.status === "Approved" ? showSkills(milestone) : ""}`;
+    }
+
+    function showPlanActions(milestone) {
+      let html = "<p>This plan waits for the mentor's confirmation.</p>";
+      if (isMember || isTeamMentor) {
+        html += `<p><a href="milestone.html?projectId=${projectId}&id=${milestone.id}">Edit the plan</a></p>`;
+      }
+      if (isTeamMentor) {
+        html += `
+          <form onsubmit="reviewPlan(event, ${milestone.id})">
+            <label>Comment <textarea name="comment" maxlength="200"></textarea></label>
+            <button name="confirmed" value="true">Confirm the plan</button>
+            <button name="confirmed" value="false">Ask for changes</button>
+          </form>`;
+      }
+      return html;
+    }
+
+    async function reviewPlan(event, id) {
+      const data = readForm(event);
+      data.confirmed = data.confirmed === "true";
+      await api(`/api/milestones/${id}/plan-review`, "POST", data);
+      await load();
+      showMessage("Your answer was sent to the students.");
+    }
+
+    function showSkills(milestone) {
+      let html = `<p>Skills shown in this milestone: ${names(milestone.demonstratedSkills)}</p>`;
+      if (isTeamMentor || isCoordinator) {
+        html += `
+          <details>
+            <summary>Change the skills</summary>
+            <form onsubmit="saveSkills(event, ${milestone.id})">
+              <p>${skillBoxes(skills, milestone.demonstratedSkills)}</p>
+              <button>Save the skills</button>
+            </form>
+          </details>`;
+      }
+      return html;
+    }
+
+    async function saveSkills(event, id) {
+      await api(`/api/milestones/${id}/skills`, "PUT", readForm(event));
+      load();
+    }
+
+    // ----- Completion: the mentor asks for it, then the coordinator confirms it -----
+
+    async function showCompletion() {
+      const completion = await api(`/api/projects/${projectId}/completion`);
+      let html = "<h2>Completion</h2>";
+
+      if (completion.status) {
+        html += `
+          <table class="details">
+            <tr><th>Status</th><td>${completion.status}</td></tr>
+            <tr><th>Mentor's evaluation</th><td class="text">${esc(completion.finalEvaluation)}</td></tr>
+            <tr><th>Coordinator's comment</th><td class="text">${esc(completion.coordinatorComment ?? "-")}</td></tr>
+          </table>`;
+      } else {
+        html += "<p>The mentor did not ask to complete this project yet.</p>";
+      }
+
+      if (isTeamMentor && (!completion.status || completion.status === "Returned")) {
+        html += `
+          <form onsubmit="requestCompletion(event)">
+            <label>Final evaluation of the team <textarea name="finalEvaluation" required></textarea></label>
+            <button>Ask to complete the project</button>
+          </form>`;
+      }
+
+      if (isCoordinator && completion.status === "Requested") {
+        html += `
+          <form onsubmit="reviewCompletion(event)">
+            <label>Comment <textarea name="comment"></textarea></label>
+            <button name="confirmed" value="true">Confirm the completion</button>
+            <button name="confirmed" value="false">Return to the mentor</button>
+          </form>`;
+      }
+
+      show("completion", html);
+    }
+
+    async function requestCompletion(event) {
+      await api(`/api/projects/${projectId}/completion`, "POST", readForm(event));
+      load();
+    }
+
+    async function reviewCompletion(event) {
+      const data = readForm(event);
+      data.confirmed = data.confirmed === "true";
+      await api(`/api/projects/${projectId}/completion/review`, "POST", data);
+      load();
+    }
+
+    load();
+  </script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-﻿namespace SkillBridge.Application.Common.Authorization;
+namespace SkillBridge.Application.Common.Authorization;
 
 public class Permissions
 {
@@ -6,4 +6,5 @@ public class Permissions
 
     public const string Employ = "employ";
     public const string Mentor = "mentor";
+    public const string RegisterMembers = "register-members";
 }

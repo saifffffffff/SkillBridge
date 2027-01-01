@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Work to review - SkillBridge</title>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header></header>
+  <main>
+    <h1>Work to review</h1>
+    <div id="submissions"></div>
+  </main>
+
+  <script src="js/site.js"></script>
+  <script>
+    async function load() {
+      const submissions = await api("/api/submissions/to-review");
+
+      show("submissions", submissions.map(submission => `
+        <h2>${esc(submission.taskTitle)}</h2>
+        <table class="details">
+          <tr><th>Student</th><td>${esc(submission.studentName)}</td></tr>
+          <tr><th>Sent</th><td>Version ${submission.versionNo}, ${time(submission.submittedAt)}
+            ${submission.isLate ? `<span class="late">(late)</span>` : ""}</td></tr>
+          <tr><th>Acceptance criteria</th><td class="text">${esc(submission.acceptanceCriteria)}</td></tr>
+          <tr><th>Progress note</th><td class="text">${esc(submission.progressNote ?? "-")}</td></tr>
+          <tr><th>Work</th><td>${workLinks(submission.items)}</td></tr>
+        </table>
+        <form onsubmit="review(event, ${submission.id})">
+          <label>Feedback <textarea name="feedback" required></textarea></label>
+          <button name="decision" value="Approved">Approve</button>
+          <button name="decision" value="ChangesRequested">Request changes</button>
+          <button name="decision" value="Rejected">Reject</button>
+        </form>`).join("") || "<p>No work is waiting for your review.</p>");
+    }
+
+    async function review(event, id) {
+      const data = readForm(event);
+      if (data.decision === "Rejected" && !confirm("The student cannot send this task again after a rejection. Continue?")) return;
+
+      await api(`/api/submissions/${id}/review`, "POST", data);
+      load();
+    }
+
+    load();
+  </script>
+</body>
+</html>

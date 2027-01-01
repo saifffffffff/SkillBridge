@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Applications - SkillBridge</title>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header></header>
+  <main>
+    <h1>Applications</h1>
+    <p>The employer of each project accepts or rejects the students. You form the team from the accepted ones.</p>
+    <table>
+      <thead>
+        <tr><th>Student</th><th>Project</th><th>Organization</th><th>Status</th><th>History</th><th></th></tr>
+      </thead>
+      <tbody id="applications"></tbody>
+    </table>
+  </main>
+
+  <script src="js/site.js"></script>
+  <script>
+    async function load() {
+      const applications = await api("/api/applications");
+
+      showRows("applications", applications, application => `
+        <tr>
+          <td>${esc(application.studentName)}</td>
+          <td><a href="project.html?id=${application.projectId}">${esc(application.projectTitle)}</a></td>
+          <td>${esc(application.organizationName)}</td>
+          <td>${words(application.status)}</td>
+          <td class="history">${application.history.map(change => `
+            ${time(change.changedAt)} ${words(change.status)} by ${esc(change.changedBy)}${change.note ? `: ${esc(change.note)}` : ""}<br>`).join("")}
+          </td>
+          <td>${application.status === "Accepted" ? `<a href="manage-team.html?projectId=${application.projectId}">Team</a>` : ""}</td>
+        </tr>`);
+    }
+
+    load();
+  </script>
+</body>
+</html>

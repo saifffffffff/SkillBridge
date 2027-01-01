@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My teams - SkillBridge</title>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header></header>
+  <main>
+    <h1>My teams</h1>
+    <table>
+      <thead>
+        <tr><th>Project</th><th>Mentor</th><th>Students</th></tr>
+      </thead>
+      <tbody id="teams"></tbody>
+    </table>
+  </main>
+
+  <script src="js/site.js"></script>
+  <script>
+    async function load() {
+      const teams = await api("/api/teams/mine");
+
+      showRows("teams", teams, team => `
+        <tr>
+          <td><a href="team.html?projectId=${team.projectId}">${esc(team.projectTitle)}</a></td>
+          <td>${esc(team.mentorName ?? "-")}</td>
+          <td>${team.members.map(member => `${esc(member.studentName)} (${member.status})`).join("<br>")}</td>
+        </tr>`);
+    }
+
+    load();
+  </script>
+</body>
+</html>

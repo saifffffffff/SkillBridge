@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My tasks - SkillBridge</title>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header></header>
+  <main>
+    <h1>My tasks</h1>
+    <table>
+      <thead>
+        <tr><th>Task</th><th>Project</th><th>Milestone</th><th>Deadline</th><th>Status</th></tr>
+      </thead>
+      <tbody id="tasks"></tbody>
+    </table>
+  </main>
+
+  <script src="js/site.js"></script>
+  <script>
+    async function load() {
+      const tasks = await api("/api/tasks/mine");
+
+      showRows("tasks", tasks, task => `
+        <tr>
+          <td><a href="task.html?projectId=${task.projectId}&id=${task.id}">${esc(task.title)}</a></td>
+          <td>${esc(task.projectTitle)}</td>
+          <td>${esc(task.milestoneTitle)}</td>
+          <td>${task.deadline}</td>
+          <td>${words(task.status)}</td>
+        </tr>`);
+    }
+
+    load();
+  </script>
+</body>
+</html>

@@ -1,16 +1,13 @@
+using Microsoft.EntityFrameworkCore;
 using SkillBridge.Application.Abstractions.Repositories;
-using SkillBridge.Domain.Entities.Accounts;
 using SkillBridge.Domain.Entities.Portfolio;
-using SkillBridge.Domain.Entities.Opportunities;
-using SkillBridge.Domain.Entities.Teamwork;
-using SkillBridge.Domain.Entities.Delivery;
-using SkillBridge.Domain.Entities.Notifications;
 
 namespace SkillBridge.Infrastructure.Data.Repositories;
 
-public class SkillRepository : GenericRepository<Skill>, ISkillRepository
+public class SkillRepository(AppDbContext context) : GenericRepository<Skill>(context), ISkillRepository
 {
-    public SkillRepository(AppDbContext context) : base(context)
+    public async Task<List<Skill>> GetByIdsAsync(List<int> ids)
     {
+        return await DbSet.Where(skill => ids.Contains(skill.Id)).ToListAsync();
     }
 }
