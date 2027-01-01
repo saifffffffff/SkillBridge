@@ -166,15 +166,17 @@ public class ApplicationService(
         {
             return Error.BusinessRuleViolation($"The application is already {application.Status}.");
         }
+        
+        // student can be eligible - choice returns to the employer 
 
-        if (newStatus == ApplicationStatus.Shortlisted)
-        {
-            var match = MatchCalculator.Calculate(application.Project, application.Student);
-            if (!match.IsEligible)
-            {
-                return Error.BusinessRuleViolation($"The student is not eligible. {string.Join(" ", match.Reasons)}");
-            }
-        }
+        //if (newStatus == ApplicationStatus.Shortlisted)
+        //{
+        //    var match = MatchCalculator.Calculate(application.Project, application.Student);
+        //    if (!match.IsEligible)
+        //    {
+        //        return Error.BusinessRuleViolation($"The student is not eligible. {string.Join(" ", match.Reasons)}");
+        //    }
+        //}
 
         if (newStatus == ApplicationStatus.Accepted)
         {

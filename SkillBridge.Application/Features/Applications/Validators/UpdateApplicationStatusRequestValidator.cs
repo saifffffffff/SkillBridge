@@ -20,6 +20,6 @@ public class UpdateApplicationStatusRequestValidator : AbstractValidator<UpdateA
         // The final decision is saved with its reason.
         RuleFor(request => request.Note)
             .NotEmpty()
-            .When(request => request.Status is ApplicationStatus.Accepted or ApplicationStatus.Rejected);
+            .When(request => request.Status is ApplicationStatus.Rejected);
     }
 }
