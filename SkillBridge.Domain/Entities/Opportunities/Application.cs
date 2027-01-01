@@ -10,6 +10,7 @@ public class Application
     public int ProjectId { get; set; }
     public int StudentId { get; set; }
     public ApplicationStatus Status { get; set; }
+    public bool IsEligible { get; set; }
     public DateTime SubmittedAt { get; set; }
 
     public Project Project { get; set; } = null!;

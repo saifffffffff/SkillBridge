@@ -24,6 +24,10 @@ public class ApplicationConfiguration : IEntityTypeConfiguration<ApplicationEnti
             .HasDefaultValue(ApplicationStatus.Submitted)
             .IsRequired();
 
+        builder.Property(a => a.IsEligible)
+            .HasDefaultValue(false)
+            .IsRequired();
+
         builder.Property(a => a.SubmittedAt)
             .HasDefaultValueSql("SYSDATETIME()")
             .IsRequired();

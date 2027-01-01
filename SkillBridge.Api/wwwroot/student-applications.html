@@ -13,7 +13,7 @@
     <p>The employer of each project accepts or rejects the students. You form the team from the accepted ones.</p>
     <table>
       <thead>
-        <tr><th>Student</th><th>Project</th><th>Organization</th><th>Status</th><th>History</th><th></th></tr>
+        <tr><th>Student</th><th>Project</th><th>Organization</th><th>Status</th><th>Eligible at apply</th><th>History</th><th></th></tr>
       </thead>
       <tbody id="applications"></tbody>
     </table>
@@ -30,6 +30,7 @@
           <td><a href="project.html?id=${application.projectId}">${esc(application.projectTitle)}</a></td>
           <td>${esc(application.organizationName)}</td>
           <td>${words(application.status)}</td>
+          <td>${application.isEligible ? "Yes" : "No"}</td>
           <td class="history">${application.history.map(change => `
             ${time(change.changedAt)} ${words(change.status)} by ${esc(change.changedBy)}${change.note ? `: ${esc(change.note)}` : ""}<br>`).join("")}
           </td>

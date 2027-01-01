@@ -48,6 +48,8 @@
 
     // ----- Student: how the profile fits the project, and applying -----
 
+    let currentMatch;
+
     async function showStudent(project) {
       const application = (await api("/api/applications/mine")).find(item => item.projectId == id);
       let html = "";
@@ -64,8 +66,15 @@
             <tr><th>Your free dates</th><td>${match.studentAvailableFrom ?? "-"} to ${match.studentAvailableTo ?? "-"}</td></tr>
           </table>`;
 
-        if (!application && match.isEligible) html += `<button onclick="apply()">Apply</button>`;
-        if (!application && !match.isEligible) html += `<p>You cannot apply now. ${esc(match.reasons.join(" "))}</p>`;
+        currentMatch = match;
+        if (!application) {
+          if (!match.isEligible) {
+            html += `
+              <p class="late"><b>Warning:</b> this project is not eligible with your current skills. You can still apply.</p>
+              <p>${esc(match.reasons.join(" "))}</p>`;
+          }
+          html += `<button onclick="apply()">Apply</button>`;
+        }
       }
 
       if (application) html += `<p>You applied to this project. Your application is: <b>${words(application.status)}</b></p>`;
@@ -77,6 +86,9 @@
       const profile = await api("/api/students/me");
       const summary = [
         "Your application:",
+        ...(currentMatch && !currentMatch.isEligible
+          ? ["Warning: this project is not eligible with your current skills.", ...currentMatch.reasons]
+          : []),
         `${profile.fullName}, ${profile.major ?? "no major"}`,
         `Skills: ${profile.skills.map(skill => skill.name).join(", ")}`,
         `Previous projects: ${profile.priorProjects.map(project => project.title).join(", ") || "-"}`,

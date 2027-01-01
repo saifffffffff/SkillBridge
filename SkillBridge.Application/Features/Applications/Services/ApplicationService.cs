@@ -59,15 +59,12 @@ public class ApplicationService(
 
         var student = await students.GetWithProfileAsync(studentId);
         var match = MatchCalculator.Calculate(project, student!);
-        if (!match.IsEligible)
-        {
-            return Error.BusinessRuleViolation($"You are not eligible for this project. {string.Join(" ", match.Reasons)}");
-        }
 
         var application = new ApplicationEntity
         {
             ProjectId = projectId,
             StudentId = studentId,
+            IsEligible = match.IsEligible,
             SubmittedAt = DateTime.UtcNow
         };
         ChangeStatus(application, ApplicationStatus.Submitted, null);
@@ -221,6 +218,7 @@ public class ApplicationService(
             application.Project.Employer.Organization.Name,
             application.Student.User.FullName,
             application.Status.ToString(),
+            application.IsEligible,
             application.SubmittedAt,
             application.StatusChanges
                 .OrderBy(change => change.ChangedAt)

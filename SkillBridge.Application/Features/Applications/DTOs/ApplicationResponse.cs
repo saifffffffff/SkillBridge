@@ -9,5 +9,6 @@ public record ApplicationResponse(
     string OrganizationName,
     string StudentName,
     string Status,
+    bool IsEligible,
     DateTime SubmittedAt,
     List<StatusChangeResponse> History);
