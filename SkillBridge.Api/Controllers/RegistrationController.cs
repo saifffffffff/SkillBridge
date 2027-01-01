@@ -1,4 +1,3 @@
-using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SkillBridge.Application.Common.Authorization;
@@ -7,31 +6,19 @@ using SkillBridge.Application.Features.Authentication.Services;
 
 namespace SkillBridge.Api.Controllers;
 
-
+/// <summary>
+/// Students and coordinators already have university accounts, so they only log in.
+/// Employers and mentors are registered by a coordinator who is an admin.
+/// </summary>
 [ApiController]
 [Route("api/auth/register")]
-public class RegistrationController (IRegistrationService registrationService) : ApiControllerBase
+public class RegistrationController(RegistrationService registrationService) : ApiControllerBase
 {
-    
-
-  
-    
-    [HttpPost("student")]
-    [Authorize(Roles = Roles.Coordinator)]
-    public async Task<IActionResult> RegisterStudent(RegisterStudentRequest request, CancellationToken cancellationToken)
-    {
-
-        var result = await registrationService.RegisterStudentAsync(request, cancellationToken);
-
-        return HandleResult(result, StatusCodes.Status201Created);
-    }
-
     [HttpPost("organization")]
-    [Authorize(Roles = Roles.Coordinator)]
-    public async Task<IActionResult> RegisterOrganizationMember(RegisterOrganizationMemberRequest request, CancellationToken cancellationToken)
+    [Authorize(Policy = Permissions.RegisterMembers)]
+    public async Task<IActionResult> RegisterOrganizationMember(RegisterOrganizationMemberRequest request)
     {
-       
-        var result = await registrationService.RegisterOrganizationMemberAsync(request, cancellationToken);
+        var result = await registrationService.RegisterOrganizationMemberAsync(request);
 
         return HandleResult(result, StatusCodes.Status201Created);
     }

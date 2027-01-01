@@ -1,9 +1,5 @@
-using SkillBridge.Domain.Entities.Accounts;
-using SkillBridge.Domain.Entities.Portfolio;
 using SkillBridge.Domain.Entities.Opportunities;
-using SkillBridge.Domain.Entities.Teamwork;
-using SkillBridge.Domain.Entities.Delivery;
-using SkillBridge.Domain.Entities.Notifications;
+using SkillBridge.Domain.Entities.Portfolio;
 
 namespace SkillBridge.Domain.Entities.Accounts;
 
@@ -12,6 +8,7 @@ public class Student
     public int UserId { get; set; }
     public string UniversityNumber { get; set; } = string.Empty;
     public string? Major { get; set; }
+    public string? Phone { get; set; }
     public DateOnly? AvailableFrom { get; set; }
     public DateOnly? AvailableTo { get; set; }
     public int? WeeklyHours { get; set; }

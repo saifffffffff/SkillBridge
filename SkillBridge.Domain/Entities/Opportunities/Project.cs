@@ -1,11 +1,7 @@
-using SkillBridge.Domain.Enums;
-
 using SkillBridge.Domain.Entities.Accounts;
 using SkillBridge.Domain.Entities.Portfolio;
-using SkillBridge.Domain.Entities.Opportunities;
 using SkillBridge.Domain.Entities.Teamwork;
-using SkillBridge.Domain.Entities.Delivery;
-using SkillBridge.Domain.Entities.Notifications;
+using SkillBridge.Domain.Enums;
 
 namespace SkillBridge.Domain.Entities.Opportunities;
 
@@ -15,6 +11,7 @@ public class Project
     public int EmployerId { get; set; }
     public string Title { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
+    public DateOnly? StartDate { get; set; }
     public int DurationWeeks { get; set; }
     public int Capacity { get; set; }
     public string ExpectedOutputs { get; set; } = string.Empty;

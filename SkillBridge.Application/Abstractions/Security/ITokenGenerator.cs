@@ -6,5 +6,5 @@ public record AccessToken(string Value, DateTime ExpiresAt);
 
 public interface ITokenGenerator
 {
-    Task<AccessToken> GenerateAsync(User user);
+    AccessToken Generate(User user);
 }

@@ -11,6 +11,9 @@ IF NOT EXISTS (SELECT 1 FROM users WHERE Email = N'coordinator@skillbridge.test'
     INSERT INTO users (FullName, Email, PasswordHash, Role, Status)
     VALUES (N'Test Coordinator', N'coordinator@skillbridge.test', @PasswordHash, N'Coordinator', N'Active');
 
+-- This coordinator is an admin, so they can register employers and mentors.
+UPDATE users SET IsAdmin = 1 WHERE Email = N'coordinator@skillbridge.test';
+
 -- Organization used by the seeded organization members.
 IF NOT EXISTS (SELECT 1 FROM organizations WHERE Name = N'SkillBridge Test Organization')
     INSERT INTO organizations (Name, Industry)
@@ -68,3 +71,22 @@ BEGIN
     INSERT INTO organizationMembers (UserId, OrganizationId, CanEmploy, CanMentor)
     VALUES (@UserId, @OrganizationId, 1, 1);
 END
+
+-- 5) Skills that projects and students choose from (GET /api/skills)
+INSERT INTO skills (Name, Category)
+SELECT seed.Name, seed.Category
+FROM (VALUES
+    (N'C#', N'Programming'),
+    (N'Java', N'Programming'),
+    (N'Python', N'Programming'),
+    (N'JavaScript', N'Programming'),
+    (N'HTML', N'Web'),
+    (N'CSS', N'Web'),
+    (N'ASP.NET Core', N'Web'),
+    (N'React', N'Web'),
+    (N'SQL', N'Databases'),
+    (N'UI/UX Design', N'Design'),
+    (N'Software Testing', N'Quality'),
+    (N'Git', N'Tools')
+) AS seed (Name, Category)
+WHERE NOT EXISTS (SELECT 1 FROM skills WHERE skills.Name = seed.Name);

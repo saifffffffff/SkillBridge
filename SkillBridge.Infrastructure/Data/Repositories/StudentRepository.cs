@@ -1,16 +1,19 @@
+using Microsoft.EntityFrameworkCore;
 using SkillBridge.Application.Abstractions.Repositories;
 using SkillBridge.Domain.Entities.Accounts;
-using SkillBridge.Domain.Entities.Portfolio;
-using SkillBridge.Domain.Entities.Opportunities;
-using SkillBridge.Domain.Entities.Teamwork;
-using SkillBridge.Domain.Entities.Delivery;
-using SkillBridge.Domain.Entities.Notifications;
 
 namespace SkillBridge.Infrastructure.Data.Repositories;
 
-public class StudentRepository : GenericRepository<Student>, IStudentRepository
+public class StudentRepository(AppDbContext context) : GenericRepository<Student>(context), IStudentRepository
 {
-    public StudentRepository(AppDbContext context) : base(context)
+    public async Task<Student?> GetWithProfileAsync(int userId)
     {
+        return await DbSet
+            .Include(student => student.User)
+            .Include(student => student.StudentSkills).ThenInclude(studentSkill => studentSkill.Skill)
+            .Include(student => student.StudentSkills).ThenInclude(studentSkill => studentSkill.SkillEvidences)
+            .Include(student => student.PriorProjects).ThenInclude(priorProject => priorProject.Skills)
+            .AsSplitQuery()
+            .FirstOrDefaultAsync(student => student.UserId == userId);
     }
 }

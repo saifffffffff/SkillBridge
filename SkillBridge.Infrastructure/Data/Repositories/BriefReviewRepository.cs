@@ -1,16 +1,18 @@
+using Microsoft.EntityFrameworkCore;
 using SkillBridge.Application.Abstractions.Repositories;
-using SkillBridge.Domain.Entities.Accounts;
-using SkillBridge.Domain.Entities.Portfolio;
 using SkillBridge.Domain.Entities.Opportunities;
-using SkillBridge.Domain.Entities.Teamwork;
-using SkillBridge.Domain.Entities.Delivery;
-using SkillBridge.Domain.Entities.Notifications;
 
 namespace SkillBridge.Infrastructure.Data.Repositories;
 
-public class BriefReviewRepository : GenericRepository<BriefReview>, IBriefReviewRepository
+public class BriefReviewRepository(AppDbContext context) : GenericRepository<BriefReview>(context), IBriefReviewRepository
 {
-    public BriefReviewRepository(AppDbContext context) : base(context)
+    public async Task<List<BriefReview>> GetByProjectIdAsync(int projectId)
     {
+        return await DbSet
+            .AsNoTracking()
+            .Include(review => review.Coordinator)
+            .Where(review => review.ProjectId == projectId)
+            .OrderBy(review => review.DecidedAt)
+            .ToListAsync();
     }
 }

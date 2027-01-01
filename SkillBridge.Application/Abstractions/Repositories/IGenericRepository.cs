@@ -2,13 +2,11 @@ using System.Linq.Expressions;
 
 namespace SkillBridge.Application.Abstractions.Repositories;
 
+/// <summary>The queries that every repository has.</summary>
 public interface IGenericRepository<TEntity> where TEntity : class
 {
-    Task<TEntity?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<TEntity>> GetAllAsync(CancellationToken cancellationToken = default);
-    Task AddAsync(TEntity entity, CancellationToken cancellationToken = default);
-    void Update(TEntity entity);
-    void Delete(TEntity entity);
-    Task<bool> ExistsAsync(int id, CancellationToken cancellationToken = default);
-    Task<bool> ExistsByAsync(Expression<Func<TEntity, bool>> predicate, CancellationToken cancellationToken = default);
+    Task<TEntity?> GetByIdAsync(int id);
+    Task<List<TEntity>> GetAllAsync();
+    Task AddAsync(TEntity entity);
+    Task<bool> ExistsByAsync(Expression<Func<TEntity, bool>> predicate);
 }

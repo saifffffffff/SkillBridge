@@ -4,49 +4,27 @@ using SkillBridge.Application.Abstractions.Repositories;
 
 namespace SkillBridge.Infrastructure.Data.Repositories;
 
-public class GenericRepository<TEntity> : IGenericRepository<TEntity> where TEntity : class
+public class GenericRepository<TEntity>(AppDbContext context) : IGenericRepository<TEntity> where TEntity : class
 {
-    protected readonly AppDbContext Context;
-    protected readonly DbSet<TEntity> DbSet;
+    protected readonly DbSet<TEntity> DbSet = context.Set<TEntity>();
 
-    public GenericRepository(AppDbContext context)
+    public async Task<TEntity?> GetByIdAsync(int id)
     {
-        Context = context;
-        DbSet = context.Set<TEntity>();
+        return await DbSet.FindAsync(id);
     }
 
-    public virtual async Task<TEntity?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+    public async Task<List<TEntity>> GetAllAsync()
     {
-        return await DbSet.FindAsync(new object[] { id }, cancellationToken);
+        return await DbSet.ToListAsync();
     }
 
-    public virtual async Task<IReadOnlyList<TEntity>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task AddAsync(TEntity entity)
     {
-        return await DbSet.AsNoTracking().ToListAsync(cancellationToken);
+        await DbSet.AddAsync(entity);
     }
 
-    public virtual async Task AddAsync(TEntity entity, CancellationToken cancellationToken = default)
+    public async Task<bool> ExistsByAsync(Expression<Func<TEntity, bool>> predicate)
     {
-        await DbSet.AddAsync(entity, cancellationToken);
-    }
-
-    public virtual void Update(TEntity entity)
-    {
-        DbSet.Update(entity);
-    }
-
-    public virtual void Delete(TEntity entity)
-    {
-        DbSet.Remove(entity);
-    }
-
-    public virtual async Task<bool> ExistsAsync(int id, CancellationToken cancellationToken = default)
-    {
-        return await DbSet.FindAsync(new object[] { id }, cancellationToken) is not null;
-    }
-
-    public virtual async Task<bool> ExistsByAsync(Expression<Func<TEntity, bool>> predicate, CancellationToken cancellationToken = default)
-    {
-        return await DbSet.AnyAsync(predicate, cancellationToken);
+        return await DbSet.AnyAsync(predicate);
     }
 }

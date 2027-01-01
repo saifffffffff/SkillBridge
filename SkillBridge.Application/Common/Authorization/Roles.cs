@@ -1,4 +1,4 @@
-﻿using SkillBridge.Domain.Enums;
+using SkillBridge.Domain.Enums;
 
 namespace SkillBridge.Application.Common.Authorization;
 

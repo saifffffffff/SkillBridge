@@ -1,11 +1,7 @@
-using SkillBridge.Domain.Enums;
-
-using SkillBridge.Domain.Entities.Accounts;
-using SkillBridge.Domain.Entities.Portfolio;
+using SkillBridge.Domain.Entities.Notifications;
 using SkillBridge.Domain.Entities.Opportunities;
 using SkillBridge.Domain.Entities.Teamwork;
-using SkillBridge.Domain.Entities.Delivery;
-using SkillBridge.Domain.Entities.Notifications;
+using SkillBridge.Domain.Enums;
 
 namespace SkillBridge.Domain.Entities.Accounts;
 
@@ -17,6 +13,7 @@ public class User
     public string PasswordHash { get; set; } = string.Empty;
     public UserRole Role { get; set; }
     public AccountStatus Status { get; set; }
+    public bool IsAdmin { get; set; }
     public DateTime CreatedAt { get; set; }
 
     public Student? Student { get; set; }

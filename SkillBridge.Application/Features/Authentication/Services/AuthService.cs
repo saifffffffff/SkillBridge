@@ -6,30 +6,20 @@ using SkillBridge.Domain.Primitives;
 
 namespace SkillBridge.Application.Features.Authentication.Services;
 
-public class AuthService(IUserRepository users , IOrganizationMemberRepository organizationMemberRepository,IPasswordService passwords , ITokenGenerator tokens) : IAuthService
+public class AuthService(IUserRepository users, IPasswordService passwords, ITokenGenerator tokens)
 {
-    
-
-    public async Task<Result<LoginResponse>> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default)
+    /// <summary>Returns an unauthorized error when the email or password is wrong, or the account is not active.</summary>
+    public async Task<Result<LoginResponse>> LoginAsync(LoginRequest request)
     {
-        var user = await users.GetByEmailAsync(request.Email, cancellationToken);
+        var user = await users.GetByEmailAsync(request.Email);
 
-        if (user is null || !passwords.Verify(user, request.Password))
+        if (user is null || !passwords.Verify(user, request.Password) || user.Status != AccountStatus.Active)
         {
             return Error.Unauthorized();
         }
 
-        if (user.Status != AccountStatus.Active)
-        {
-            return Error.Unauthorized();
-        }
+        var token = tokens.Generate(user);
 
-        if (user.Role == UserRole.OrganizationMember)
-            user.OrganizationMember = await organizationMemberRepository.GetByUserIdAsync(user.Id);
-        
-        var token = await tokens.GenerateAsync(user);
-
-        return new LoginResponse(token.Value, token.ExpiresAt, user.Id, user.FullName, user.Role.ToString() );
-
+        return new LoginResponse(token.Value, token.ExpiresAt, user.Id, user.FullName, user.Role.ToString());
     }
 }

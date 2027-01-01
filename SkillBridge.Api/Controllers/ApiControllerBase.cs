@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using SkillBridge.Domain.Primitives;
 
 namespace SkillBridge.Api.Controllers;
