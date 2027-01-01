@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manage the team - SkillBridge</title>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header></header>
+  <main>
+    <h1>Manage the team</h1>
+    <p><a id="back">Team and milestones</a></p>
+    <div id="page"></div>
+  </main>
+
+  <script src="js/site.js"></script>
+  <script>
+    const projectId = params.get("projectId");
+    const teamUrl = `/api/projects/${projectId}/team`;
+    document.getElementById("back").href = `team.html?projectId=${projectId}`;
+
+    async function load() {
+      const project = await api(`/api/projects/${projectId}`);
+      const students = await api(`/api/projects/${projectId}/accepted-students`); // accepted, and not in the team yet
+      const mentors = await api("/api/mentors");
+      const team = await api(teamUrl).catch(() => null); // there is no team before the coordinator forms it
+
+      const mentorOptions = mentors.map(mentor => `
+        <option value="${mentor.id}" ${mentor.fullName === team?.mentorName ? "selected" : ""}>
+          ${esc(mentor.fullName)} (${mentor.currentTeams} of ${mentor.maxTeams} teams)
+        </option>`).join("");
+
+      show("page", `<h2>${esc(project.title)}</h2>` +
+        (team ? showTeam(team, students, mentorOptions) : showNewTeam(project, students, mentorOptions)));
+    }
+
+    // ----- Before the team is formed -----
+
+    function showNewTeam(project, students, mentorOptions) {
+      if (students.length === 0) return "<p>The employer did not accept any student yet.</p>";
+
+      return `
+        <p>Write a role for every student you want in the team. The project takes ${project.capacity} students.</p>
+        <form onsubmit="createTeam(event)">
+          ${students.map(student => `
+            <label>
+              ${esc(student.studentName)}, ${esc(student.major)}
+              <input class="role" data-application="${student.applicationId}" maxlength="80" placeholder="Role in the team">
+            </label>`).join("")}
+          <label>Mentor <select name="mentorId"><option value="">Choose later</option>${mentorOptions}</select></label>
+          <label>Shared deliverables <textarea name="sharedDeliverables"></textarea></label>
+          <button>Form the team</button>
+        </form>`;
+    }
+
+    async function createTeam(event) {
+      const data = readForm(event);
+      data.members = [...document.querySelectorAll(".role")]
+        .filter(input => input.value)
+        .map(input => ({ applicationId: input.dataset.application, roleTitle: input.value }));
+
+      await api(teamUrl, "POST", data);
+      location.href = `team.html?projectId=${projectId}`;
+    }
+
+    // ----- After the team is formed -----
+
+    function showTeam(team, students, mentorOptions) {
+      return `
+        ${team.members.map(member => `
+          <form class="filter" onsubmit="changeRole(event, ${member.id})">
+            <label>Role of ${esc(member.studentName)} (${member.status})
+              <input name="roleTitle" value="${esc(member.roleTitle)}" required maxlength="80">
+            </label>
+            <button>Save</button>
+          </form>`).join("")}
+
+        <form class="filter" onsubmit="changeMentor(event)">
+          <label>Mentor
+            <select name="mentorId" required>${team.mentorName ? "" : `<option value="">Not chosen yet</option>`}${mentorOptions}</select>
+          </label>
+          <button>Save</button>
+        </form>
+
+        ${students.length === 0 ? "" : `
+          <h2>Add a student</h2>
+          <form onsubmit="addMember(event)">
+            <label>Student
+              <select name="applicationId">
+                ${students.map(student => `<option value="${student.applicationId}">${esc(student.studentName)}</option>`).join("")}
+              </select>
+            </label>
+            <label>Role <input name="roleTitle" required maxlength="80"></label>
+            <button>Add</button>
+          </form>`}`;
+    }
+
+    async function changeRole(event, memberId) {
+      await api(`${teamUrl}/members/${memberId}`, "PUT", readForm(event));
+      showMessage("Saved.");
+    }
+
+    async function changeMentor(event) {
+      await api(`${teamUrl}/mentor`, "PUT", readForm(event));
+      await load();
+      showMessage("Saved.");
+    }
+
+    async function addMember(event) {
+      await api(`${teamUrl}/members`, "POST", readForm(event));
+      load();
+    }
+
+    load();
+  </script>
+</body>
+</html>

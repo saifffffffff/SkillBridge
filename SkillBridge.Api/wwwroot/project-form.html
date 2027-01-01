@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Project form - SkillBridge</title>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header></header>
+  <main>
+    <h1>Project form</h1>
+    <p>A coordinator reviews the project every time you save it. Students see it after the approval.</p>
+    <form id="form" onsubmit="save(event)">
+      <label>Title <input name="title" required maxlength="200"></label>
+      <label>Description <textarea name="description" required></textarea></label>
+      <p>Required skills</p>
+      <p id="skills"></p>
+      <label>Duration in weeks <input type="number" name="durationWeeks" min="1" required></label>
+      <label>Hours a week <input type="number" name="weeklyHours" min="1"></label>
+      <label>Number of students <input type="number" name="capacity" min="1" required></label>
+      <label>Expected outputs <textarea name="expectedOutputs" required></textarea></label>
+      <label>Mentorship: how will you support the students? <textarea name="mentorshipCommitment" required></textarea></label>
+      <label>Start date <input type="date" name="startDate"></label>
+      <label>Last day to apply <input type="date" name="expiresAt"></label>
+      <button>Save</button>
+    </form>
+  </main>
+
+  <script src="js/site.js"></script>
+  <script>
+    const id = params.get("id"); // empty for a new project
+
+    async function load() {
+      const skills = await api("/api/skills");
+      const project = id ? await api(`/api/projects/${id}`) : { skills: [] };
+
+      fillForm(document.getElementById("form"), project);
+      show("skills", skillBoxes(skills, project.skills));
+    }
+
+    async function save(event) {
+      const data = readForm(event);
+      if (id) await api(`/api/projects/${id}`, "PUT", data);
+      else await api("/api/projects", "POST", data);
+
+      location.href = "my-projects.html";
+    }
+
+    load();
+  </script>
+</body>
+</html>

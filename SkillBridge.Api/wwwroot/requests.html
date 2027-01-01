@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Project requests - SkillBridge</title>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header></header>
+  <main>
+    <h1>Project requests</h1>
+
+    <h2>Waiting for your review</h2>
+    <table>
+      <thead><tr><th>Project</th><th>Organization</th><th>Sent</th></tr></thead>
+      <tbody id="pending"></tbody>
+    </table>
+
+    <h2>Expired, can be archived</h2>
+    <table>
+      <thead><tr><th>Project</th><th>Organization</th><th>Last day to apply</th></tr></thead>
+      <tbody id="expired"></tbody>
+    </table>
+  </main>
+
+  <script src="js/site.js"></script>
+  <script>
+    async function load() {
+      showRows("pending", await api("/api/projects/pending"), project => `
+        <tr>
+          <td><a href="project.html?id=${project.id}">${esc(project.title)}</a></td>
+          <td>${esc(project.organizationName)}</td>
+          <td>${time(project.createdAt)}</td>
+        </tr>`);
+
+      showRows("expired", await api("/api/projects/expired"), project => `
+        <tr>
+          <td><a href="project.html?id=${project.id}">${esc(project.title)}</a></td>
+          <td>${esc(project.organizationName)}</td>
+          <td>${project.expiresAt}</td>
+        </tr>`);
+    }
+
+    load();
+  </script>
+</body>
+</html>

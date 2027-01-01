@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Portfolio - SkillBridge</title>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header></header>
+  <main>
+    <h1>Portfolio</h1>
+    <p>Your approved work, with the skills you showed in it.</p>
+    <div id="projects"></div>
+  </main>
+
+  <script src="js/site.js"></script>
+  <script>
+    async function load() {
+      const projects = await api("/api/students/me/portfolio");
+
+      show("projects", projects.map(project => `
+        <h2>${esc(project.title)}</h2>
+        <p>
+          ${esc(project.roleTitle)}, ${esc(project.organizationName)}<br>
+          ${project.isCompleted ? `Completed on ${time(project.completedAt)}` : "Not completed yet"}
+        </p>
+        ${project.finalEvaluation ? `<p class="text">Mentor's evaluation: ${esc(project.finalEvaluation)}</p>` : ""}
+        ${project.milestones.map(showMilestone).join("")}`).join("") || "No approved work yet.");
+    }
+
+    function showMilestone(milestone) {
+      return `
+        <h3>${esc(milestone.title)}</h3>
+        <p>Skills: ${names(milestone.skills)}</p>
+        <table>
+          <thead><tr><th>Task</th><th>Mentor's feedback</th><th>Approved</th><th>Work</th></tr></thead>
+          ${milestone.work.map(work => `
+            <tr>
+              <td>${esc(work.taskTitle)}</td>
+              <td class="text">${esc(work.mentorFeedback)}</td>
+              <td>${time(work.approvedAt)}</td>
+              <td>${workLinks(work.evidence)}</td>
+            </tr>`).join("")}
+        </table>`;
+    }
+
+    load();
+  </script>
+</body>
+</html>

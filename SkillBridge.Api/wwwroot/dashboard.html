@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard - SkillBridge</title>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header></header>
+  <main>
+    <h1>Dashboard</h1>
+    <table class="details" id="numbers"></table>
+
+    <h2>Projects</h2>
+    <table>
+      <thead>
+        <tr><th>Project</th><th>Organization</th><th>Status</th><th>Students</th><th>Approved milestones</th><th>Late milestones</th></tr>
+      </thead>
+      <tbody id="projects"></tbody>
+    </table>
+
+    <h2>Mentors</h2>
+    <table>
+      <thead>
+        <tr><th>Mentor</th><th>Teams</th><th>Waiting reviews</th><th>Average review time</th></tr>
+      </thead>
+      <tbody id="mentors"></tbody>
+    </table>
+  </main>
+
+  <script src="js/site.js"></script>
+  <script>
+    async function load() {
+      const data = await api("/api/analytics");
+
+      show("numbers", `
+        <tr><th>Students in projects</th><td>${data.participatingStudents}</td></tr>
+        <tr><th>Started projects</th><td>${data.startedProjects}</td></tr>
+        <tr><th>Completed projects</th><td>${data.completedProjects} (${data.completionRate}%)</td></tr>
+        <tr><th>Late milestones</th><td>${data.overdueMilestones}</td></tr>
+        <tr><th>Average review time</th><td>${hours(data.averageReviewHours)}</td></tr>`);
+
+      showRows("projects", data.projects, project => `
+        <tr>
+          <td><a href="project.html?id=${project.projectId}">${esc(project.title)}</a></td>
+          <td>${esc(project.organizationName)}</td>
+          <td>${words(project.status)}${project.completionStatus === "Requested" ? " (completion requested)" : ""}</td>
+          <td>${project.students}</td>
+          <td>${project.approvedMilestones} of ${project.milestones}</td>
+          <td>${project.overdueMilestones}</td>
+        </tr>`);
+
+      showRows("mentors", data.mentors, mentor => `
+        <tr>
+          <td>${esc(mentor.fullName)}</td>
+          <td>${mentor.currentTeams} of ${mentor.maxTeams}</td>
+          <td>${mentor.waitingReviews}</td>
+          <td>${hours(mentor.averageReviewHours)}</td>
+        </tr>`);
+    }
+
+    function hours(value) {
+      return value === null ? "-" : `${value} hours`;
+    }
+
+    load();
+  </script>
+</body>
+</html>

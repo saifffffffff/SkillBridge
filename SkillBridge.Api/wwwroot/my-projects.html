@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My projects - SkillBridge</title>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header></header>
+  <main>
+    <h1>My projects</h1>
+    <p><a href="project-form.html">Add a project</a></p>
+    <table>
+      <thead>
+        <tr><th>Project</th><th>Status</th><th>Apply before</th><th></th><th></th><th></th></tr>
+      </thead>
+      <tbody id="projects"></tbody>
+    </table>
+  </main>
+
+  <script src="js/site.js"></script>
+  <script>
+    async function load() {
+      const projects = await api("/api/projects/mine");
+
+      showRows("projects", projects, project => `
+        <tr>
+          <td><a href="project.html?id=${project.id}">${esc(project.title)}</a></td>
+          <td>${words(project.status)}</td>
+          <td>${project.expiresAt ?? "-"}</td>
+          <td><a href="applicants.html?projectId=${project.id}">Applicants</a></td>
+          <td><a href="team.html?projectId=${project.id}">Team</a></td>
+          <td>${["PendingReview", "Returned", "Published"].includes(project.status) ? `<a href="project-form.html?id=${project.id}">Edit</a>` : ""}</td>
+        </tr>`);
+    }
+
+    load();
+  </script>
+</body>
+</html>

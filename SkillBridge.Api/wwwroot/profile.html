@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Profile - SkillBridge</title>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header></header>
+  <main>
+    <h1>Profile</h1>
+    <p id="account"></p>
+    <form id="profile" onsubmit="saveProfile(event)">
+      <label>Major <input name="major" maxlength="100"></label>
+      <label>Phone <input name="phone" maxlength="20"></label>
+      <label>Interests <textarea name="interests" maxlength="500"></textarea></label>
+      <label>Available from <input type="date" name="availableFrom"></label>
+      <label>Available to <input type="date" name="availableTo"></label>
+      <label>Hours a week <input type="number" name="weeklyHours" min="1" max="168"></label>
+      <button>Save</button>
+    </form>
+
+    <h2>Skills</h2>
+    <table>
+      <thead><tr><th>Skill</th><th>Level</th><th>Evidence</th><th></th></tr></thead>
+      <tbody id="skills"></tbody>
+    </table>
+
+    <h3>Add a skill, or change its level</h3>
+    <form class="filter" onsubmit="saveSkill(event)">
+      <label>Skill <select name="skillId" id="allSkills"></select></label>
+      <label>Level
+        <select name="level">
+          <option>Beginner</option>
+          <option>Intermediate</option>
+          <option>Advanced</option>
+        </select>
+      </label>
+      <button>Save</button>
+    </form>
+
+    <h3>Add or edit evidence for a skill</h3>
+    <form id="evidence" class="filter" onsubmit="saveEvidence(event)">
+      <input type="hidden" name="id">
+      <label>Skill <select name="skillId" id="mySkills" required></select></label>
+      <label>Title <input name="title" required maxlength="150"></label>
+      <label>Link <input type="url" name="url" required maxlength="500"></label>
+      <button>Save</button>
+    </form>
+
+    <h2>Previous projects</h2>
+    <table>
+      <thead><tr><th>Title</th><th>Description</th><th>Skills</th><th></th></tr></thead>
+      <tbody id="priorProjects"></tbody>
+    </table>
+
+    <h3>Add or edit a previous project</h3>
+    <form id="priorProject" onsubmit="savePriorProject(event)">
+      <input type="hidden" name="id">
+      <label>Title <input name="title" required maxlength="150"></label>
+      <label>Description <textarea name="description"></textarea></label>
+      <p id="skillBoxes"></p>
+      <button>Save</button>
+    </form>
+  </main>
+
+  <script src="js/site.js"></script>
+  <script>
+    const url = "/api/students/me";
+    let profile;
+    let allSkills;
+
+    async function load() {
+      profile = await api(url);
+      allSkills = await api("/api/skills");
+
+      show("account", `${esc(profile.fullName)}, ${esc(profile.email)}, university number ${esc(profile.universityNumber)}`);
+      fillForm(document.getElementById("profile"), profile);
+
+      showRows("skills", profile.skills, skill => `
+        <tr>
+          <td>${esc(skill.name)}</td>
+          <td>${skill.level}</td>
+          <td>${skill.evidence.map(item => `
+            <a href="${esc(item.url)}" target="_blank">${esc(item.title)}</a>
+            <button class="small" onclick="editEvidence(${skill.skillId}, ${item.id})">Edit</button>
+            <button class="small" onclick="removeItem('evidence', ${item.id})">Remove</button><br>`).join("")}</td>
+          <td><button class="small" onclick="removeItem('skills', ${skill.skillId})">Remove</button></td>
+        </tr>`);
+
+      show("allSkills", allSkills.map(skill => `<option value="${skill.id}">${esc(skill.name)}</option>`).join(""));
+      show("mySkills", profile.skills.map(skill => `<option value="${skill.skillId}">${esc(skill.name)}</option>`).join(""));
+
+      showRows("priorProjects", profile.priorProjects, project => `
+        <tr>
+          <td>${esc(project.title)}</td>
+          <td class="text">${esc(project.description)}</td>
+          <td>${names(project.skills)}</td>
+          <td>
+            <button class="small" onclick="editPriorProject(${project.id})">Edit</button>
+            <button class="small" onclick="removeItem('prior-projects', ${project.id})">Remove</button>
+          </td>
+        </tr>`);
+      clearForm("evidence");
+      clearForm("priorProject");
+      show("skillBoxes", skillBoxes(allSkills));
+    }
+
+    function clearForm(name) {
+      const form = document.getElementById(name);
+      form.reset();
+      form.elements.id.value = ""; // reset does not clear a hidden field
+      if (form.elements.skillId) form.elements.skillId.disabled = false;
+    }
+
+    async function saveProfile(event) {
+      await api(url, "PUT", readForm(event));
+      showMessage("Your profile was saved.");
+    }
+
+    async function saveSkill(event) {
+      const data = readForm(event);
+      await api(`${url}/skills/${data.skillId}`, "PUT", data);
+      load();
+    }
+
+    function editEvidence(skillId, id) {
+      const skill = profile.skills.find(item => item.skillId === skillId);
+      const form = document.getElementById("evidence");
+      fillForm(form, skill.evidence.find(item => item.id === id));
+      form.elements.skillId.value = skillId;
+      form.elements.skillId.disabled = true; // the evidence stays in its skill
+      form.scrollIntoView();
+    }
+
+    async function saveEvidence(event) {
+      const data = readForm(event);
+      if (data.id) await api(`${url}/evidence/${data.id}`, "PUT", data);
+      else await api(`${url}/skills/${data.skillId}/evidence`, "POST", data);
+      load();
+    }
+
+    function editPriorProject(id) {
+      const project = profile.priorProjects.find(item => item.id === id);
+      const form = document.getElementById("priorProject");
+      fillForm(form, project);
+      show("skillBoxes", skillBoxes(allSkills, project.skills));
+      form.scrollIntoView();
+    }
+
+    async function savePriorProject(event) {
+      const data = readForm(event);
+      if (data.id) await api(`${url}/prior-projects/${data.id}`, "PUT", data);
+      else await api(`${url}/prior-projects`, "POST", data);
+      load();
+    }
+
+    /** list is "skills", "evidence" or "prior-projects" */
+    async function removeItem(list, id) {
+      if (!confirm("Remove it?")) return;
+      await api(`${url}/${list}/${id}`, "DELETE");
+      load();
+    }
+
+    load();
+  </script>
+</body>
+</html>

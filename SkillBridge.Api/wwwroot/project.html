@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Project - SkillBridge</title>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header></header>
+  <main>
+    <h1 id="title"></h1>
+    <table class="details" id="details"></table>
+    <div id="student"></div>
+    <div id="coordinator"></div>
+    <div id="decisions"></div>
+  </main>
+
+  <script src="js/site.js"></script>
+  <script>
+    const id = params.get("id");
+
+    async function load() {
+      const project = await api(`/api/projects/${id}`);
+
+      show("title", esc(project.title));
+      show("details", `
+        <tr><th>Organization</th><td>${esc(project.organizationName)}</td></tr>
+        <tr><th>Status</th><td>${words(project.status)}</td></tr>
+        <tr><th>Description</th><td class="text">${esc(project.description)}</td></tr>
+        <tr><th>Required skills</th><td>${names(project.skills)}</td></tr>
+        <tr><th>Expected outputs</th><td class="text">${esc(project.expectedOutputs)}</td></tr>
+        <tr><th>Mentorship</th><td class="text">${esc(project.mentorshipCommitment)}</td></tr>
+        <tr><th>Students</th><td>${project.capacity}</td></tr>
+        <tr><th>Duration</th><td>${project.durationWeeks} weeks</td></tr>
+        <tr><th>Hours a week</th><td>${project.weeklyHours ?? "-"}</td></tr>
+        <tr><th>Start date</th><td>${project.startDate ?? "-"}</td></tr>
+        <tr><th>Apply before</th><td>${project.expiresAt ?? "-"}</td></tr>`);
+
+      if (isStudent) showStudent(project);
+      if (isCoordinator) showCoordinator(project);
+      if (isCoordinator || await isMyProject()) showDecisions();
+    }
+
+    async function isMyProject() {
+      return isEmployer && (await api("/api/projects/mine")).some(project => project.id == id);
+    }
+
+    // ----- Student: how the profile fits the project, and applying -----
+
+    async function showStudent(project) {
+      const application = (await api("/api/applications/mine")).find(item => item.projectId == id);
+      let html = "";
+
+      if (project.status === "Published") {
+        const match = await api(`/api/projects/${id}/match`);
+        html = `
+          <h2>How you fit this project</h2>
+          <table class="details">
+            <tr><th>Skills you have</th><td>${esc(match.matchedSkills.join(", ")) || "-"}</td></tr>
+            <tr><th>Skills you miss</th><td>${esc(match.missingSkills.join(", ")) || "-"}</td></tr>
+            <tr><th>Hours a week</th><td>The project needs ${match.projectWeeklyHours ?? "-"}, you have ${match.studentWeeklyHours ?? "-"}</td></tr>
+            <tr><th>Project dates</th><td>${match.projectStartDate ?? "-"} to ${match.projectEndDate ?? "-"}</td></tr>
+            <tr><th>Your free dates</th><td>${match.studentAvailableFrom ?? "-"} to ${match.studentAvailableTo ?? "-"}</td></tr>
+          </table>`;
+
+        if (!application && match.isEligible) html += `<button onclick="apply()">Apply</button>`;
+        if (!application && !match.isEligible) html += `<p>You cannot apply now. ${esc(match.reasons.join(" "))}</p>`;
+      }
+
+      if (application) html += `<p>You applied to this project. Your application is: <b>${words(application.status)}</b></p>`;
+      if (application?.status === "Accepted") html += `<p><a href="team.html?projectId=${id}">Your team</a></p>`;
+      show("student", html);
+    }
+
+    async function apply() {
+      const profile = await api("/api/students/me");
+      const summary = [
+        "Your application:",
+        `${profile.fullName}, ${profile.major ?? "no major"}`,
+        `Skills: ${profile.skills.map(skill => skill.name).join(", ")}`,
+        `Previous projects: ${profile.priorProjects.map(project => project.title).join(", ") || "-"}`,
+        "Send it?"
+      ];
+      if (!confirm(summary.join("\n"))) return;
+
+      await api(`/api/projects/${id}/applications`, "POST");
+      load();
+    }
+
+    // ----- Coordinator: reviewing and archiving -----
+
+    function showCoordinator(project) {
+      const today = new Date().toISOString().slice(0, 10);
+      let html = "";
+
+      if (project.status === "PendingReview") {
+        html = `
+          <h2>Your decision</h2>
+          <form onsubmit="review(event)">
+            <label>Comment for the employer <textarea name="comment"></textarea></label>
+            <button name="decision" value="Approved">Approve</button>
+            <button name="decision" value="Flagged">Return to complete it</button>
+            <button name="decision" value="Rejected">Reject</button>
+          </form>`;
+      } else if (project.status === "Published" && project.expiresAt && project.expiresAt < today) {
+        html = `<button onclick="archive()">Archive</button>`;
+      }
+
+      show("coordinator", html);
+    }
+
+    async function review(event) {
+      await api(`/api/projects/${id}/reviews`, "POST", readForm(event));
+      load();
+    }
+
+    async function archive() {
+      await api(`/api/projects/${id}/archive`, "POST");
+      load();
+    }
+
+    // ----- Employer and coordinator -----
+
+    async function showDecisions() {
+      const reviews = await api(`/api/projects/${id}/reviews`);
+
+      show("decisions", `
+        <p><a href="team.html?projectId=${id}">Team and milestones</a></p>
+        <h2>Decisions</h2>
+        <table>
+          <thead><tr><th>Decision</th><th>Comment</th><th>By</th><th>Date</th></tr></thead>
+          <tbody id="reviews"></tbody>
+        </table>`);
+      showRows("reviews", reviews, review => `
+        <tr>
+          <td>${words(review.decision)}</td>
+          <td class="text">${esc(review.comment)}</td>
+          <td>${esc(review.coordinatorName)}</td>
+          <td>${time(review.decidedAt)}</td>
+        </tr>`);
+    }
+
+    load();
+  </script>
+</body>
+</html>

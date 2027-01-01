@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notifications - SkillBridge</title>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header></header>
+  <main>
+    <h1>Notifications</h1>
+    <table>
+      <thead>
+        <tr><th>Date</th><th>Message</th><th></th></tr>
+      </thead>
+      <tbody id="notifications"></tbody>
+    </table>
+  </main>
+
+  <script src="js/site.js"></script>
+  <script>
+    async function load() {
+      const notifications = await api("/api/notifications");
+
+      showRows("notifications", notifications, item => `
+        <tr>
+          <td>${time(item.createdAt)}</td>
+          <td>${item.isRead ? esc(item.message) : `<b>${esc(item.message)}</b>`}</td>
+          <td>${item.isRead ? "" : `<button class="small" onclick="markAsRead(${item.id})">Mark as read</button>`}</td>
+        </tr>`);
+    }
+
+    async function markAsRead(id) {
+      await api(`/api/notifications/${id}/read`, "PUT");
+      load();
+    }
+
+    load();
+  </script>
+</body>
+</html>

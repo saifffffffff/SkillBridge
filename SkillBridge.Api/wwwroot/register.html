@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>New account - SkillBridge</title>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header></header>
+  <main>
+    <h1>New account for an employer or a mentor</h1>
+    <form onsubmit="register(event)">
+      <label>Full name <input name="fullName" required maxlength="120"></label>
+      <label>Email <input type="email" name="email" required maxlength="255"></label>
+      <label>Password <input type="password" name="password" required minlength="8" maxlength="128" autocomplete="new-password"></label>
+      <label>Role
+        <select name="role">
+          <option>Employer</option>
+          <option>Mentor</option>
+        </select>
+      </label>
+      <label>Organization <input name="organizationName" required maxlength="150"></label>
+      <button>Create the account</button>
+    </form>
+  </main>
+
+  <script src="js/site.js"></script>
+  <script>
+    async function register(event) {
+      const form = event.target;
+      const account = await api("/api/auth/register/organization", "POST", readForm(event));
+      form.reset();
+      showMessage(`The account of ${account.fullName} was created.`);
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log in - SkillBridge</title>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <main class="login">
+    <h1>SkillBridge</h1>
+    <form onsubmit="login(event)">
+      <label>Email <input type="email" name="email" required></label>
+      <label>Password <input type="password" name="password" required></label>
+      <button>Log in</button>
+      <p id="error" class="late"></p>
+    </form>
+  </main>
+
+  <script>
+    async function login(event) {
+      event.preventDefault();
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: event.target.email.value, password: event.target.password.value })
+      });
+
+      if (!response.ok) {
+        document.getElementById("error").textContent = "The email or the password is wrong.";
+        return;
+      }
+
+      const user = await response.json(); // token, fullName, role
+      user.permissions = readPermissions(user.token);
+      sessionStorage.setItem("user", JSON.stringify(user)); // site.js reads it in every page
+
+      if (user.role === "Student") location.href = "projects.html";
+      else if (user.role === "Coordinator") location.href = "dashboard.html";
+      else if (user.permissions.includes("employ")) location.href = "my-projects.html";
+      else location.href = "teams.html";
+    }
+
+    /** The middle part of the token is JSON in Base64. It says if the user can employ, mentor, or register members. */
+    function readPermissions(token) {
+      const middle = token.split(".")[1].replaceAll("-", "+").replaceAll("_", "/");
+      return JSON.parse(atob(middle)).permission ?? [];
+    }
+  </script>
+</body>
+</html>

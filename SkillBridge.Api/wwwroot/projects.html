@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Projects - SkillBridge</title>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header></header>
+  <main>
+    <h1>Open projects</h1>
+
+    <form id="filter" class="filter" onsubmit="event.preventDefault(); load()">
+      <label>Search <input name="search"></label>
+      <label>Skill
+        <select name="skillId" id="skills"></select>
+      </label>
+      <label>Weeks, at most <input type="number" name="maxDurationWeeks" min="1"></label>
+      <label>Hours a week, at most <input type="number" name="maxWeeklyHours" min="1"></label>
+      <button>Search</button>
+    </form>
+
+    <table>
+      <thead>
+        <tr><th>Project</th><th>Organization</th><th>Skills</th><th>Weeks</th><th>Hours a week</th><th>Apply before</th></tr>
+      </thead>
+      <tbody id="projects"></tbody>
+    </table>
+  </main>
+
+  <script src="js/site.js"></script>
+  <script>
+    async function load() {
+      const filter = new URLSearchParams(new FormData(document.getElementById("filter")));
+      const projects = await api("/api/projects?" + filter);
+
+      showRows("projects", projects, project => `
+        <tr>
+          <td><a href="project.html?id=${project.id}">${esc(project.title)}</a></td>
+          <td>${esc(project.organizationName)}</td>
+          <td>${names(project.skills)}</td>
+          <td>${project.durationWeeks}</td>
+          <td>${project.weeklyHours ?? "-"}</td>
+          <td>${project.expiresAt ?? "-"}</td>
+        </tr>`);
+    }
+
+    async function loadSkills() {
+      const skills = await api("/api/skills");
+      show("skills", `<option value="">All</option>` +
+        skills.map(skill => `<option value="${skill.id}">${esc(skill.name)}</option>`).join(""));
+    }
+
+    loadSkills();
+    load();
+  </script>
+</body>
+</html>

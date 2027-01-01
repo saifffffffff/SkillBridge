@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Task - SkillBridge</title>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header></header>
+  <main>
+    <h1 id="title"></h1>
+    <table class="details" id="details"></table>
+    <form id="submit" onsubmit="submitWork(event)" hidden>
+      <h2>Send your work</h2>
+      <label>Link <input type="url" name="link" maxlength="500"></label>
+      <label>Or a file (PDF, Office, ZIP or image, up to 10 MB) <input type="file" name="file"></label>
+      <label>Progress note <textarea name="progressNote"></textarea></label>
+      <button>Send</button>
+    </form>
+    <h2>Versions</h2>
+    <table>
+      <thead>
+        <tr><th>Version</th><th>Sent</th><th>Work</th><th>Progress note</th><th>Mentor's review</th></tr>
+      </thead>
+      <tbody id="versions"></tbody>
+    </table>
+  </main>
+
+  <script src="js/site.js"></script>
+  <script>
+    const projectId = params.get("projectId");
+    const id = params.get("id");
+
+    async function load() {
+      const milestones = await api(`/api/projects/${projectId}/milestones`);
+      const milestone = milestones.find(item => item.tasks.some(task => task.id == id));
+      const task = milestone.tasks.find(item => item.id == id);
+      const versions = await api(`/api/tasks/${id}/submissions`);
+
+      show("title", esc(task.title));
+      show("details", `
+        <tr><th>Milestone</th><td><a href="team.html?projectId=${projectId}">${esc(milestone.title)}</a></td></tr>
+        <tr><th>Student</th><td>${esc(task.assigneeName)}</td></tr>
+        <tr><th>Acceptance criteria</th><td class="text">${esc(task.acceptanceCriteria)}</td></tr>
+        <tr><th>Deadline</th><td>${task.deadline}</td></tr>
+        <tr><th>Status</th><td>${words(task.status)}</td></tr>`);
+
+      const isMine = isStudent && (await api("/api/tasks/mine")).some(item => item.id == id);
+      const isOpen = milestone.status === "InProgress" && !["Submitted", "Done", "Rejected"].includes(task.status);
+      document.getElementById("submit").hidden = !(isMine && isOpen);
+
+      showRows("versions", versions, version => `
+        <tr>
+          <td>${version.versionNo}</td>
+          <td>${time(version.submittedAt)} ${version.isLate ? `<span class="late">(late)</span>` : ""}</td>
+          <td>${workLinks(version.items)}</td>
+          <td class="text">${esc(version.progressNote)}</td>
+          <td class="text">${version.review
+            ? `${words(version.review.decision)}, ${time(version.review.reviewedAt)}\n${esc(version.review.mentorName)}: ${esc(version.review.feedback)}`
+            : "Waiting for the mentor"}</td>
+        </tr>`);
+    }
+
+    async function submitWork(event) {
+      event.preventDefault();
+      await api(`/api/tasks/${id}/submissions`, "POST", new FormData(event.target));
+      event.target.reset();
+      load();
+    }
+
+    load();
+  </script>
+</body>
+</html>

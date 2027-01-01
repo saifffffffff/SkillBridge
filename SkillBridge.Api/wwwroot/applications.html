@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My applications - SkillBridge</title>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header></header>
+  <main>
+    <h1>My applications</h1>
+    <table>
+      <thead>
+        <tr><th>Project</th><th>Organization</th><th>Status</th><th>History</th></tr>
+      </thead>
+      <tbody id="applications"></tbody>
+    </table>
+  </main>
+
+  <script src="js/site.js"></script>
+  <script>
+    async function load() {
+      const applications = await api("/api/applications/mine");
+
+      showRows("applications", applications, application => `
+        <tr>
+          <td><a href="project.html?id=${application.projectId}">${esc(application.projectTitle)}</a></td>
+          <td>${esc(application.organizationName)}</td>
+          <td>${words(application.status)}</td>
+          <td class="history">${application.history.map(change => `
+            ${time(change.changedAt)} ${words(change.status)}${change.note ? `: ${esc(change.note)}` : ""}<br>`).join("")}
+          </td>
+        </tr>`);
+    }
+
+    load();
+  </script>
+</body>
+</html>

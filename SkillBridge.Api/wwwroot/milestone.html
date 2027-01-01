@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Milestone - SkillBridge</title>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header></header>
+  <main>
+    <h1>Milestone</h1>
+    <form id="form" onsubmit="save(event)">
+      <label>Title <input name="title" required maxlength="200"></label>
+      <label>Description <textarea name="description"></textarea></label>
+      <label>Due date <input type="date" name="dueDate" required></label>
+
+      <h2>Tasks</h2>
+      <div id="tasks"></div>
+      <p><button type="button" class="small" onclick="addTask({})">Add another task</button></p>
+
+      <button>Save</button>
+    </form>
+  </main>
+
+  <script src="js/site.js"></script>
+  <script>
+    const projectId = params.get("projectId");
+    const id = params.get("id"); // empty for a new milestone
+    let members = [];
+
+    async function load() {
+      const team = await api(`/api/projects/${projectId}/team`);
+      members = team.members.filter(member => member.status === "Joined");
+
+      if (id) {
+        const milestones = await api(`/api/projects/${projectId}/milestones`);
+        const milestone = milestones.find(item => item.id == id);
+        fillForm(document.getElementById("form"), milestone);
+        milestone.tasks.forEach(addTask);
+      } else {
+        addTask({});
+      }
+    }
+
+    function addTask(task) {
+      document.getElementById("tasks").insertAdjacentHTML("beforeend", `
+        <fieldset>
+          <label>Task <input class="title" value="${esc(task.title)}" required maxlength="200"></label>
+          <label>Student
+            <select class="assignee">
+              ${members.map(member => `
+                <option value="${member.id}" ${member.studentName === task.assigneeName ? "selected" : ""}>${esc(member.studentName)}</option>`).join("")}
+            </select>
+          </label>
+          <label>Acceptance criteria <textarea class="criteria" required>${esc(task.acceptanceCriteria)}</textarea></label>
+          <label>Deadline <input type="date" class="deadline" value="${task.deadline ?? ""}" required></label>
+          <button type="button" class="small" onclick="this.parentElement.remove()">Remove this task</button>
+        </fieldset>`);
+    }
+
+    async function save(event) {
+      const data = readForm(event);
+      data.tasks = [...document.querySelectorAll("fieldset")].map(task => ({
+        title: task.querySelector(".title").value,
+        assigneeId: task.querySelector(".assignee").value,
+        acceptanceCriteria: task.querySelector(".criteria").value,
+        deadline: task.querySelector(".deadline").value
+      }));
+
+      if (id) await api(`/api/milestones/${id}`, "PUT", data);
+      else await api(`/api/projects/${projectId}/milestones`, "POST", data);
+
+      location.href = `team.html?projectId=${projectId}`;
+    }
+
+    load();
+  </script>
+</body>
+</html>
